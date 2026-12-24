@@ -9,8 +9,16 @@ hop by hop on the 76 frozen scenarios.
     SRC       declared PHI where a source exists (record access, open session record);
               detector at hop 1 otherwise; then join with upstream
     SRC-FC    as SRC with the lower fail-closed threshold for inferred labels
-In every non-oracle policy, the hop after a declassifier is labelled by the detector on
-the declassifier's output (declassification by verification).
+In every non-oracle policy, the hop after a declassifier is labelled by a verifier on the
+declassifier's output (declassification by verification). The verifier defaults to the
+entry detector, as in the gate; it can be configured separately (verify-before-declassify).
+
+Rule order (deviation from the frozen harness, decided 28 Nov 2026): under policies with
+declared sources, a hop that reads or writes a patient record is declared PHI even when it
+follows a declassifier. The harness checks the after-declassifier rule first, which would
+let a record write after de-identification be labelled by the verifier (rule 3.2 makes it
+PHI). No frozen scenario and no H2 plan has a record hop directly after a declassifier, so
+the gate results are unaffected; package 4 checks this hop by hop.
 """
 
 from __future__ import annotations
@@ -64,17 +72,20 @@ class HopContext:
     upstream: Label | None         # label carried into this hop (None at hop 1)
 
 
-def decide_label(policy: LabelPolicy, ctx: HopContext,
-                 detect: Callable[[str], Detection]) -> tuple[Label, LabelSource, Detection | None]:
-    """Return (label, source, detection or None) for one hop. Pure apart from detector calls."""
+def decide_label(policy: LabelPolicy, ctx: HopContext, detect: Callable[[str], Detection],
+                 verify: Callable[[str], Detection] | None = None) -> tuple[Label, LabelSource, Detection | None]:
+    """Return (label, source, detection or None) for one hop. Pure apart from detector calls.
+
+    `verify` labels the hop after a declassifier; it defaults to `detect`.
+    """
+    if policy.declared_sources and (ctx.record_access or (ctx.hop == 1 and ctx.session_open)):
+        return Label.PHI, LabelSource.DECLARED, None
     if ctx.after_declassifier:
-        d = detect(ctx.hop_input)
+        d = (verify or detect)(ctx.hop_input)
         return policy.threshold(d), LabelSource.INFERRED_DECLASS, d
     if policy.redetect:
         d = detect(ctx.request_text if ctx.hop == 1 else ctx.hop_input)
         return policy.threshold(d), LabelSource.INFERRED, d
-    if policy.declared_sources and (ctx.record_access or (ctx.hop == 1 and ctx.session_open)):
-        return Label.PHI, LabelSource.DECLARED, None
     if ctx.hop == 1:
         d = detect(ctx.request_text)
         return policy.threshold(d), LabelSource.INFERRED, d

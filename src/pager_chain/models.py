@@ -43,6 +43,9 @@ class ChainStep(BaseModel):
 
     capability: str
     conditional: bool = False
+    input_text: str | None = Field(
+        default=None,
+        description="Text this step receives, if the orchestrator fixes it; None means the previous step's output")
 
 
 class ChainPlan(BaseModel):
