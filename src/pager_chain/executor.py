@@ -55,7 +55,8 @@ class ChainExecutor:
                 plan.request_text if k == 1 else (prev_output or ""))
             ctx = HopContext(hop=k, request_text=plan.request_text, hop_input=text,
                              record_access=spec.touches_record, session_open=plan.session_record is not None,
-                             after_declassifier=prev_declassifier, upstream=upstream)
+                             after_declassifier=prev_declassifier, upstream=upstream,
+                             uses_request=step.uses_request)
             label, source, det = decide_label(self.label_policy, ctx, detect, verify)
 
             capable = self.registry.agents_for_capability(step.capability)

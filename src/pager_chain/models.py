@@ -25,6 +25,7 @@ class LabelSource(str, Enum):
     INFERRED = "inferred"                    # detector on text
     PROPAGATED = "propagated"                # carried from upstream
     INFERRED_DECLASS = "inferred-declass"    # detector on a declassifier's output
+    INFERRED_REQUEST = "inferred-request"    # request label joined into a later hop that receives the request
 
 
 class Detection(BaseModel):
@@ -46,6 +47,10 @@ class ChainStep(BaseModel):
     input_text: str | None = Field(
         default=None,
         description="Text this step receives, if the orchestrator fixes it; None means the previous step's output")
+    uses_request: bool = Field(
+        default=False,
+        description="This step's input includes the original request text (after hop 1); its label then "
+                    "joins the request's own label, which is scored at most once")
 
 
 class ChainPlan(BaseModel):

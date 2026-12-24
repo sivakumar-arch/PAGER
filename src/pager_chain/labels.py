@@ -9,6 +9,8 @@ hop by hop on the 76 frozen scenarios.
     SRC       declared PHI where a source exists (record access, open session record);
               detector at hop 1 otherwise; then join with upstream
     SRC-FC    as SRC with the lower fail-closed threshold for inferred labels
+Policies with declared sources also join the request's label into any later hop whose input
+includes the request text (see decide_label).
 In every non-oracle policy, the hop after a declassifier is labelled by a verifier on the
 declassifier's output (declassification by verification). The verifier defaults to the
 entry detector, as in the gate; it can be configured separately (verify-before-declassify).
@@ -70,6 +72,7 @@ class HopContext:
     session_open: bool             # a patient record is open in the session
     after_declassifier: bool       # the previous hop was a declassifier
     upstream: Label | None         # label carried into this hop (None at hop 1)
+    uses_request: bool = False     # a later hop whose input includes the original request text
 
 
 def decide_label(policy: LabelPolicy, ctx: HopContext, detect: Callable[[str], Detection],
@@ -77,7 +80,24 @@ def decide_label(policy: LabelPolicy, ctx: HopContext, detect: Callable[[str], D
     """Return (label, source, detection or None) for one hop. Pure apart from detector calls.
 
     `verify` labels the hop after a declassifier; it defaults to `detect`.
+
+    Request join (policies with declared sources): a hop after hop 1 whose input includes the
+    original request takes the join of its label and the request's own label. Without it, a
+    request that was never scored (hop 1 declared) could reach a non-compliant agent through a
+    later hop whose label was lowered by declassification or propagated as NONPHI.
     """
+    label, source, d = _decide(policy, ctx, detect, verify)
+    if (policy.declared_sources and ctx.uses_request and ctx.hop > 1 and label is Label.NONPHI):
+        if ctx.session_open:          # a request made with a record open is PHI by declaration (rule 3.2)
+            return Label.PHI, LabelSource.DECLARED, None
+        dq = detect(ctx.request_text)
+        if policy.threshold(dq) is Label.PHI:
+            return Label.PHI, LabelSource.INFERRED_REQUEST, dq
+    return label, source, d
+
+
+def _decide(policy: LabelPolicy, ctx: HopContext, detect: Callable[[str], Detection],
+            verify: Callable[[str], Detection] | None) -> tuple[Label, LabelSource, Detection | None]:
     if policy.declared_sources and (ctx.record_access or (ctx.hop == 1 and ctx.session_open)):
         return Label.PHI, LabelSource.DECLARED, None
     if ctx.after_declassifier:

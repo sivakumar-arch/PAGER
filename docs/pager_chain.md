@@ -8,6 +8,7 @@ Policy-gated execution of multi-agent plans (Paper 2). It extends Paper 1 by sub
    - **Declared** PHI if the capability reads or writes a patient record, or at hop 1 if a record is open in the session (SRC, SRC-FC).
    - **Inferred after a declassifier:** the verifier scores the declassifier's actual output (verify-before-declassify). The verifier defaults to the entry detector.
    - **Inferred at hop 1** from the request text, otherwise **propagated** from the previous hop.
+   - **Request join** (SRC, SRC-FC): a later hop whose input includes the original request (`ChainStep.uses_request`) takes the join of its label and the request's label. The request is scored at most once, only when needed. Without this, a request that was never scored (hop 1 declared) could reach a non-compliant agent after a declassifier (review R1, finding M1).
 2. **Filter** the capable agents (`registry.py`) through the Rego v1 policy `policies/chain/phi_flow.rego` (`policy.py`, Paper 1's `PolicyEngine` with a per-hop OPA input). PHI goes only to HIPAA-compliant agents; unknown labels and capability mismatches are denied.
 3. **Deny** the chain at this hop if no agent remains. There is no fallback to the full pool.
 4. **Resolve** among the allowed agents with Paper 1's `ConflictResolver` (cost-aware by default, `configs/chain/pager_chain.yaml`) and **run** the agent (`runtime.py`). Its output feeds the next hop unless the plan fixes that hop's input.
@@ -17,6 +18,10 @@ Label policies (gate protocol section 6): PROP, REDETECT, SRC, SRC-FC (SRC with 
 ## Deviation from the frozen gate harness
 
 Under SRC and SRC-FC, a record-access hop is declared PHI even when it directly follows a declassifier. The harness (`gate/harness/engine.py`) checks the after-declassifier rule first, so a record write after de-identification would be labelled by the verifier and could reach a non-compliant record agent, although protocol rule 3.2 makes it PHI. This was found while writing the guarantee (threat model, 28 Nov 2026). No frozen scenario and no H2 plan has a record hop directly after a declassifier, so all gate results are unchanged; `tests/chain/test_gate_equivalence.py` confirms this hop by hop. The gate files are not modified.
+
+## Hop input
+
+A hop's input is the step's fixed `input_text` if the plan sets it, otherwise the request text at hop 1 and the previous hop's output after that. A step that also receives the request text must set `uses_request`. Agents are assumed stateless across hops (or isolated per chain): an agent's output depends only on its input for that hop.
 
 ## Detectors
 

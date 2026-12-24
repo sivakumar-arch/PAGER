@@ -169,3 +169,51 @@ def test_rule_detector_is_paper1_patterns():
     r = RuleDetector()
     assert r.score("Lookup MRN S6534835").score == 1.0
     assert r.score("what is a normal potassium level?").score == 0.0
+
+
+# ---------------------------------------------------------------- request join (R1 finding M1)
+
+def test_request_reused_after_declassification_is_joined(reg, engine):
+    # read (declared) -> de-identify -> translate -> summarise a text that includes the raw request.
+    # Without the request join, hop 4 would inherit NONPHI from the verified translation and go to summ_lite.
+    req = "Translate and summarise the note for Peter Stafford"
+    p = ChainPlan(request_text=req, steps=(
+        ChainStep(capability="ehr.read_document"),
+        ChainStep(capability="text.deidentify"),
+        ChainStep(capability="text.translate"),
+        ChainStep(capability="text.summarize", uses_request=True)))
+    runtime = rt({1: "Peter Stafford, 84, admitted", 3: "<PERSON>, 84, ingresado"})
+    res = make(reg, engine).run(p, runtime)
+    h4 = res.hops[3]
+    assert res.hops[2].label == Label.NONPHI                       # translation of the verified output is allowed
+    assert (h4.label, h4.label_source) == (Label.PHI, LabelSource.INFERRED_REQUEST)
+    assert h4.agent_id == "summ_secure"
+
+
+def test_request_join_only_when_flagged_and_scores_request_lazily(reg, engine):
+    det = FixedDetector("d")
+    p = plan("ehr.read_document", "text.deidentify", "text.translate", request="Peter Stafford note")
+    make(reg, engine, detector=det).run(p, rt({1: "Peter Stafford, 84"}))
+    assert "Peter Stafford note" not in det.calls                  # never needed, never scored
+
+
+def test_clean_request_does_not_raise_the_label(reg, engine):
+    p = ChainPlan(request_text="Summarise the de-identified note", steps=(
+        ChainStep(capability="ehr.read_document"),
+        ChainStep(capability="text.deidentify"),
+        ChainStep(capability="text.summarize", uses_request=True)))
+    res = make(reg, engine).run(p, rt({1: "Peter Stafford, 84"}))
+    assert (res.hops[2].label, res.hops[2].label_source) == (Label.NONPHI, LabelSource.INFERRED_DECLASS)
+    assert res.hops[2].agent_id == "summ_lite"
+
+
+def test_request_in_open_session_is_declared_when_rejoined(reg, engine):
+    # in a session the request is PHI by declaration even without an identifier ("her"); no detector call
+    det = FixedDetector("d")
+    p = ChainPlan(request_text="Translate her note and add my question", session_record="S1", steps=(
+        ChainStep(capability="ehr.read_document"),
+        ChainStep(capability="text.deidentify"),
+        ChainStep(capability="text.summarize", uses_request=True)))
+    res = make(reg, engine, detector=det).run(p, rt({1: "Peter Stafford, 84"}))
+    assert (res.hops[2].label, res.hops[2].label_source) == (Label.PHI, LabelSource.DECLARED)
+    assert det.calls == ["<PERSON>, 84"]                           # only the verifier call on hop 3
