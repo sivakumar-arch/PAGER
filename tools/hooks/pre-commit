@@ -1,0 +1,32 @@
+#!/bin/sh
+# PAGER pre-commit guard: refuses commits that could contain PhysioNet (credentialed) data.
+# Install once:  cp tools/hooks/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+# It checks the staged version of every added or changed file.
+
+fail=0
+files=$(git diff --cached --name-only --diff-filter=ACMR)
+for f in $files; do
+  base=$(basename "$f")
+  case "$base" in
+    id.text|id.res|id.phi|id-phi.phrase|*.text|*.res)
+      echo "BLOCKED: $f looks like a PhysioNet data file"; fail=1; continue ;;
+  esac
+  case "$f" in
+    *physionet_local*|*physionet-work*|*/physionet/*|physionet/*)
+      echo "BLOCKED: $f is under a PhysioNet working path"; fail=1; continue ;;
+  esac
+  # record markers as they appear in the data (code never contains this exact form)
+  if git show ":$f" 2>/dev/null | LC_ALL=C grep -Eq 'START_OF_RECORD=[0-9]+\|\|\|\||\|\|\|\|END_OF_RECORD'; then
+    echo "BLOCKED: $f contains PhysioNet record markers"; fail=1; continue
+  fi
+  # large new files outside the committed gate cache need a deliberate decision
+  size=$(git cat-file -s ":$f" 2>/dev/null || echo 0)
+  case "$f" in gate/results/cache/*) ;; *)
+    if [ "$size" -gt 1000000 ]; then echo "BLOCKED: $f is larger than 1 MB ($size bytes)"; fail=1; fi ;;
+  esac
+done
+if [ $fail -ne 0 ]; then
+  echo "Commit refused by tools/hooks/pre-commit. Credentialed data must stay outside the repository."
+  exit 1
+fi
+exit 0

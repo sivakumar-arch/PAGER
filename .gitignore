@@ -100,3 +100,12 @@ docs/decisions_private.md
 # Dataset files (third-party, not redistributed)
 data/medagentbench/*.json
 data/results/*.txt
+
+# Credentialed data (PhysioNet): never in the repository
+id.text
+id.res
+*.text
+*.res
+**/physionet/
+**/physionet_local/
+**/physionet-work/
