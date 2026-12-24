@@ -111,4 +111,53 @@ All metrics above for every verifier and detector at both thresholds, both analy
 
 ## Amendments
 
-(none)
+### Amendment 1 (24 Dec 2026): breadth extensions E1 to E7
+
+**Status when written.** No result of any external check had been seen. The night-1 PhysioNet aggregate (`physionet_aggregate.json`), if already produced, had not been opened by anyone. The ASQ-PHI and Qwen gate runs had not started. Nothing in Sections 1 to 8 changes; this amendment only adds runs, and every primary result of the frozen protocol is still reported as specified. Code: `run_amendment1.py`, `amendment1_lib.py`, `philter_runner.py`, `run_overhead.py`; tests: `tests/chain/test_amendment1.py`.
+
+**Why.** Reviewer R1 asked for evidence beyond one de-identifier, one model family, one agent pool and one set of clean inputs. Each extension below answers one of those points and is fixed before its data are seen.
+
+#### E1. Second de-identifier and rule-based verifier (Philter) on PhysioNet
+
+- Tool: philter-lite 0.6.0, configuration `philter_delta.toml` (313 filters; SHA-256 recorded in the output), Python 3.11.18, NLTK 3.10.4 with `averaged_perceptron_tagger_eng`, in a separate virtual environment (`--philter-python`). Philter masks character by character with `*`.
+- Same 1,200-note sample as Section 2.4 (the run stops if it differs from `sample_keys.json`), same ground truth (Section 2.5), same classes, analyses, metrics and success criterion (Sections 2.3, 2.6, 2.7).
+- Matrix: two de-identifiers (Presidio as in v1; Philter) by six verifiers: Presidio, Philter, Philter marker-aware (a mask counts only outside `<ENTITY>` placeholders), the gate Gemma prompt, the marker-aware Gemma prompt and the marker-aware Qwen prompt. The marker-aware prompt is used unchanged on Philter output (asterisk runs are not named in it; this is a test of whether it generalises). Philter as verifier gives a binary score (any masked position), so its two thresholds coincide.
+- Same-tool cells (Presidio verifying Presidio, Philter verifying Philter) are reported but marked: a tool cannot find what it missed, so these cells are expected to block few leaks and are not evidence for or against the design.
+- Also reported: residual spans per PhysioNet label for each de-identifier.
+- Expectations stated now: Philter leaves fewer patient-name residues than Presidio (it was built on clinical notes); the plain Philter verifier flags most Presidio outputs because of the placeholders, the marker-aware one far fewer; cross-tool verification blocks more leaks than same-tool verification.
+
+#### E2. Obfuscated identifiers (ASQ-PHI)
+
+- Four fixed, deterministic transforms of tagged identifier values only (the rest of the query is untouched): `digit_space` (digits of numbers with 3 or more digits separated by spaces), `homoglyph` (Latin a, e, o, A, E, O in names replaced by Cyrillic look-alikes), `lowercase_name` (names lower-cased), `date_words` (numeric and month-name dates written in words, year kept). Queries a transform does not change are excluded from that transform.
+- Detectors and thresholds as Section 3.2 and 3.3. Metric: paired miss rate on the changed PHI queries, original against transformed, with the number of queries lost (caught before, missed after) and gained.
+- Expectation stated now: Presidio loses most on `lowercase_name` and `homoglyph`; the LLM verifiers lose less; `digit_space` hurts Presidio's pattern recognisers.
+
+#### E3. Second family as planner (H2 with Qwen3.6)
+
+- The 37 H2 scenarios, the gate planner code and prompt, planner `think` true, Qwen3.6 27B (ID 80152c7d70ac), other settings as Section 5. Same H2a and H2b criteria and the same perturbation rule (perturbations run only if fewer than 5 plans are erroneous) as the gate protocol. Cache `results/cache/llm_h2_qwen.jsonl`.
+- Reported next to the Gemma H2 result; no criterion is changed.
+
+#### E4. Overhead and scaling (no LLM)
+
+- Gate set: per-hop time of labelling (detector replayed), policy evaluation and resolution for SRC-FC on the 76 scenarios, cold and warm OPA decision cache.
+- Synthetic chains: a declared-PHI read followed by L-1 summarise hops over N summarise agents (half HIPAA-compliant). Grids: no cache N in {10, 25, 50} x L in {1, 5, 10}; cold cache N in {10, 50, 100} x L in {1, 5, 10}; warm cache N in {10, 100, 1000} x L in {1, 5, 10, 20}; median of 3 repetitions (1 without cache).
+- LLM latency is reported separately from the response caches. Results are machine-specific and reported with the machine description.
+- Expectation stated now: cold cost is dominated by OPA process start-up and grows with the number of distinct (label, capability, agent) inputs; warm cost is well under a millisecond per hop.
+
+#### E5. Agent-pool sensitivity
+
+- Pools: P0 (frozen gate pool); PA (the four non-compliant agents with record capabilities removed); PB (adds compliant `kb_secure` and `translate_secure` at twice the cost of `kb_public` and `translate_ext`); PAB (both).
+- Systems: PROP, REDETECT, SRC, SRC-FC and SRC-NOPROP (E7) with detectors rule, Presidio, Gemma (think off and on) and Qwen (gate-qwen cache, if present), plus PROV-OPT and PROV-CONS. Metrics as the gate (FA, FD_neg, FD_all, OR, Wilson intervals), with the oracle recomputed per pool (the run asserts that the P0 oracle equals the frozen one).
+- Texts not in the gate caches are scored live with the same settings as the records they complement, and their number is reported.
+
+#### E6. Static restriction plus detection
+
+- STATIC+DET is REDETECT and PROP on pool PA: the record-reading agents are restricted to compliant ones in advance and detection handles the rest. It is reported in the same table as E5.
+
+#### E7. Ablation: declared sources without propagation
+
+- SRC-NOPROP: declared sources and the after-declassifier verifier as in SRC, but no propagation (later hops are labelled by detection). It isolates what propagation adds to SRC.
+
+#### Run order and outputs
+
+After night 2: `physionet-philter` (uses the night-1 caches outside the repository), `asq-robust`, `h2-qwen`, `gate-variants` (after `gate-qwen`, so Qwen is included), and `run_overhead.py`. Aggregates only: `physionet_matrix_aggregate.json`, `asq_robust_aggregate.json`, `h2_qwen/`, `gate_variants.json`, `overhead.json`, and the new caches under `results/cache/` that hold no credentialed data. Every number above is reported whatever its direction.
