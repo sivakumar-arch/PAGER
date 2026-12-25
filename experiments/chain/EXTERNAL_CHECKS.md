@@ -120,7 +120,7 @@ All metrics above for every verifier and detector at both thresholds, both analy
 #### E1. Second de-identifier and rule-based verifier (Philter) on PhysioNet
 
 - Tool: philter-lite 0.6.0, configuration `philter_delta.toml` (313 filters; SHA-256 recorded in the output), Python 3.11.18, NLTK 3.10.4 with `averaged_perceptron_tagger_eng`, in a separate virtual environment (`--philter-python`). Philter masks character by character with `*`.
-- Same 1,200-note sample as Section 2.4 (the run stops if it differs from `sample_keys.json`), same ground truth (Section 2.5), same classes, analyses, metrics and success criterion (Sections 2.3, 2.6, 2.7).
+- Same sample as Section 2.4 (the run stops if it differs from `sample_keys.json`), same ground truth (Section 2.5), same classes, analyses, metrics and success criterion (Sections 2.3, 2.6, 2.7).
 - Matrix: two de-identifiers (Presidio as in v1; Philter) by six verifiers: Presidio, Philter, Philter marker-aware (a mask counts only outside `<ENTITY>` placeholders), the gate Gemma prompt, the marker-aware Gemma prompt and the marker-aware Qwen prompt. The marker-aware prompt is used unchanged on Philter output (asterisk runs are not named in it; this is a test of whether it generalises). Philter as verifier gives a binary score (any masked position), so its two thresholds coincide.
 - Same-tool cells (Presidio verifying Presidio, Philter verifying Philter) are reported but marked: a tool cannot find what it missed, so these cells are expected to block few leaks and are not evidence for or against the design.
 - Also reported: residual spans per PhysioNet label for each de-identifier.
@@ -161,3 +161,7 @@ All metrics above for every verifier and detector at both thresholds, both analy
 #### Run order and outputs
 
 After night 2: `physionet-philter` (uses the night-1 caches outside the repository), `asq-robust`, `h2-qwen`, `gate-variants` (after `gate-qwen`, so Qwen is included), and `run_overhead.py`. Aggregates only: `physionet_matrix_aggregate.json`, `asq_robust_aggregate.json`, `h2_qwen/`, `gate_variants.json`, `overhead.json`, and the new caches under `results/cache/` that hold no credentialed data. Every number above is reported whatever its direction.
+
+### Erratum 1 to Amendment 1 (25 Dec 2026)
+
+E1 said "the same 1,200-note sample". The rule in Section 2.4 is unchanged and was applied as written: the corpus has fewer than 1,000 tagged notes, so all of them are taken, plus 200 untagged notes, giving 1,166 notes (the count printed by the night-1 run before any LLM verifier had finished). E1 now says "the same sample as Section 2.4"; the code already compared against `sample_keys.json` and needed no change. Written while the night-1 run was in progress; no aggregate existed.
