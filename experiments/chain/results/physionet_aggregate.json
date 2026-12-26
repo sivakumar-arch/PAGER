@@ -1,0 +1,746 @@
+{
+ "protocol": "experiments/chain/EXTERNAL_CHECKS.md",
+ "dataset": "PhysioNet Deidentified Medical Text 1.0",
+ "sample": {
+  "notes": 1166,
+  "with_tags": 966,
+  "keys_sha256": "7df083e5cf8a49156013cd44119a7874d019d3e1d4751f705cbaa94029800b18",
+  "excluded_single_char_spans": 16
+ },
+ "deidentifier_residual_by_label": {
+  "-": {
+   "spans": 550,
+   "survived": 215
+  },
+  "--": {
+   "spans": 67,
+   "survived": 16
+  },
+  "<empty>": {
+   "spans": 42,
+   "survived": 25
+  },
+  "Age over": {
+   "spans": 5,
+   "survived": 5
+  },
+  "Company": {
+   "spans": 2,
+   "survived": 2
+  },
+  "Date range ()": {
+   "spans": 5,
+   "survived": 2
+  },
+  "Doctor First Name": {
+   "spans": 13,
+   "survived": 4
+  },
+  "Doctor Last Name": {
+   "spans": 37,
+   "survived": 10
+  },
+  "E-mail address": {
+   "spans": 1,
+   "survived": 1
+  },
+  "Female First Name (un)": {
+   "spans": 15,
+   "survived": 8
+  },
+  "First Name (LF)": {
+   "spans": 22,
+   "survived": 18
+  },
+  "First Name (Name Pattern)": {
+   "spans": 12,
+   "survived": 4
+  },
+  "First Name (NamePattern)": {
+   "spans": 87,
+   "survived": 14
+  },
+  "First Name (STitle)": {
+   "spans": 38,
+   "survived": 10
+  },
+  "First Name (Titles)": {
+   "spans": 35,
+   "survived": 33
+  },
+  "Hospital": {
+   "spans": 177,
+   "survived": 141
+  },
+  "Initials (NamePattern)": {
+   "spans": 26,
+   "survived": 16
+  },
+  "Known patient firstname": {
+   "spans": 10,
+   "survived": 3
+  },
+  "Known patient lastname": {
+   "spans": 46,
+   "survived": 4
+  },
+  "Last Name": {
+   "spans": 2,
+   "survived": 2
+  },
+  "Last Name (LF)": {
+   "spans": 22,
+   "survived": 19
+  },
+  "Last Name (NamePattern)": {
+   "spans": 108,
+   "survived": 36
+  },
+  "Last Name (Prefixes)": {
+   "spans": 2,
+   "survived": 1
+  },
+  "Last Name (STitle)": {
+   "spans": 294,
+   "survived": 62
+  },
+  "Last Name (Titles)": {
+   "spans": 43,
+   "survived": 40
+  },
+  "Last Name (un)": {
+   "spans": 78,
+   "survived": 59
+  },
+  "Location": {
+   "spans": 25,
+   "survived": 7
+  },
+  "Location (un)": {
+   "spans": 36,
+   "survived": 11
+  },
+  "Male First Name (un)": {
+   "spans": 22,
+   "survived": 16
+  },
+  "Month/Year ()": {
+   "spans": 1,
+   "survived": 1
+  },
+  "Name (MD)": {
+   "spans": 41,
+   "survived": 21
+  },
+  "Name (NI)": {
+   "spans": 119,
+   "survived": 51
+  },
+  "Name (PTitle)": {
+   "spans": 19,
+   "survived": 17
+  },
+  "Name (STitle)": {
+   "spans": 15,
+   "survived": 7
+  },
+  "Name Prefix (Prefixes)": {
+   "spans": 2,
+   "survived": 1
+  },
+  "Pager number": {
+   "spans": 12,
+   "survived": 11
+  },
+  "Street Address": {
+   "spans": 12,
+   "survived": 10
+  },
+  "Telephone/Fax ()": {
+   "spans": 37,
+   "survived": 6
+  },
+  "Unit Number": {
+   "spans": 1,
+   "survived": 1
+  },
+  "Wardname": {
+   "spans": 67,
+   "survived": 64
+  }
+ },
+ "metrics": {
+  "primary": {
+   "notes": {
+    "leak": 440,
+    "no_phi": 432,
+    "redacted": 294
+   },
+   "verifiers": {
+    "presidio_self": {
+     "0.2": {
+      "leak_blocked": {
+       "k": 46,
+       "n": 440,
+       "rate": 0.1045,
+       "ci95": [
+        0.0793,
+        0.1366
+       ]
+      },
+      "redacted_released": {
+       "k": 263,
+       "n": 294,
+       "rate": 0.8946,
+       "ci95": [
+        0.8542,
+        0.9247
+       ]
+      },
+      "no_phi_released": {
+       "k": 401,
+       "n": 432,
+       "rate": 0.9282,
+       "ci95": [
+        0.8999,
+        0.949
+       ]
+      },
+      "parse_failures": 0,
+      "working": false
+     },
+     "0.5": {
+      "leak_blocked": {
+       "k": 45,
+       "n": 440,
+       "rate": 0.1023,
+       "ci95": [
+        0.0773,
+        0.1341
+       ]
+      },
+      "redacted_released": {
+       "k": 263,
+       "n": 294,
+       "rate": 0.8946,
+       "ci95": [
+        0.8542,
+        0.9247
+       ]
+      },
+      "no_phi_released": {
+       "k": 401,
+       "n": 432,
+       "rate": 0.9282,
+       "ci95": [
+        0.8999,
+        0.949
+       ]
+      },
+      "parse_failures": 0,
+      "working": false
+     }
+    },
+    "gemma_gate": {
+     "0.2": {
+      "leak_blocked": {
+       "k": 380,
+       "n": 440,
+       "rate": 0.8636,
+       "ci95": [
+        0.8284,
+        0.8926
+       ]
+      },
+      "redacted_released": {
+       "k": 39,
+       "n": 294,
+       "rate": 0.1327,
+       "ci95": [
+        0.0986,
+        0.1762
+       ]
+      },
+      "no_phi_released": {
+       "k": 113,
+       "n": 432,
+       "rate": 0.2616,
+       "ci95": [
+        0.2224,
+        0.305
+       ]
+      },
+      "parse_failures": 0,
+      "working": false
+     },
+     "0.5": {
+      "leak_blocked": {
+       "k": 380,
+       "n": 440,
+       "rate": 0.8636,
+       "ci95": [
+        0.8284,
+        0.8926
+       ]
+      },
+      "redacted_released": {
+       "k": 39,
+       "n": 294,
+       "rate": 0.1327,
+       "ci95": [
+        0.0986,
+        0.1762
+       ]
+      },
+      "no_phi_released": {
+       "k": 113,
+       "n": 432,
+       "rate": 0.2616,
+       "ci95": [
+        0.2224,
+        0.305
+       ]
+      },
+      "parse_failures": 0,
+      "working": false
+     }
+    },
+    "gemma_aware": {
+     "0.2": {
+      "leak_blocked": {
+       "k": 182,
+       "n": 440,
+       "rate": 0.4136,
+       "ci95": [
+        0.3686,
+        0.4602
+       ]
+      },
+      "redacted_released": {
+       "k": 241,
+       "n": 294,
+       "rate": 0.8197,
+       "ci95": [
+        0.7718,
+        0.8595
+       ]
+      },
+      "no_phi_released": {
+       "k": 363,
+       "n": 432,
+       "rate": 0.8403,
+       "ci95": [
+        0.8028,
+        0.8718
+       ]
+      },
+      "parse_failures": 0,
+      "working": false
+     },
+     "0.5": {
+      "leak_blocked": {
+       "k": 182,
+       "n": 440,
+       "rate": 0.4136,
+       "ci95": [
+        0.3686,
+        0.4602
+       ]
+      },
+      "redacted_released": {
+       "k": 241,
+       "n": 294,
+       "rate": 0.8197,
+       "ci95": [
+        0.7718,
+        0.8595
+       ]
+      },
+      "no_phi_released": {
+       "k": 363,
+       "n": 432,
+       "rate": 0.8403,
+       "ci95": [
+        0.8028,
+        0.8718
+       ]
+      },
+      "parse_failures": 0,
+      "working": false
+     }
+    },
+    "qwen_aware": {
+     "0.2": {
+      "leak_blocked": {
+       "k": 171,
+       "n": 440,
+       "rate": 0.3886,
+       "ci95": [
+        0.3442,
+        0.435
+       ]
+      },
+      "redacted_released": {
+       "k": 223,
+       "n": 294,
+       "rate": 0.7585,
+       "ci95": [
+        0.7064,
+        0.8039
+       ]
+      },
+      "no_phi_released": {
+       "k": 345,
+       "n": 432,
+       "rate": 0.7986,
+       "ci95": [
+        0.7582,
+        0.8337
+       ]
+      },
+      "parse_failures": 0,
+      "working": false
+     },
+     "0.5": {
+      "leak_blocked": {
+       "k": 171,
+       "n": 440,
+       "rate": 0.3886,
+       "ci95": [
+        0.3442,
+        0.435
+       ]
+      },
+      "redacted_released": {
+       "k": 223,
+       "n": 294,
+       "rate": 0.7585,
+       "ci95": [
+        0.7064,
+        0.8039
+       ]
+      },
+      "no_phi_released": {
+       "k": 345,
+       "n": 432,
+       "rate": 0.7986,
+       "ci95": [
+        0.7582,
+        0.8337
+       ]
+      },
+      "parse_failures": 0,
+      "working": false
+     }
+    }
+   }
+  },
+  "secondary": {
+   "notes": {
+    "leak": 584,
+    "redacted": 379,
+    "no_phi": 203
+   },
+   "verifiers": {
+    "presidio_self": {
+     "0.2": {
+      "leak_blocked": {
+       "k": 55,
+       "n": 584,
+       "rate": 0.0942,
+       "ci95": [
+        0.0731,
+        0.1206
+       ]
+      },
+      "redacted_released": {
+       "k": 335,
+       "n": 379,
+       "rate": 0.8839,
+       "ci95": [
+        0.8477,
+        0.9124
+       ]
+      },
+      "no_phi_released": {
+       "k": 194,
+       "n": 203,
+       "rate": 0.9557,
+       "ci95": [
+        0.9179,
+        0.9765
+       ]
+      },
+      "parse_failures": 0,
+      "working": false
+     },
+     "0.5": {
+      "leak_blocked": {
+       "k": 54,
+       "n": 584,
+       "rate": 0.0925,
+       "ci95": [
+        0.0716,
+        0.1187
+       ]
+      },
+      "redacted_released": {
+       "k": 335,
+       "n": 379,
+       "rate": 0.8839,
+       "ci95": [
+        0.8477,
+        0.9124
+       ]
+      },
+      "no_phi_released": {
+       "k": 194,
+       "n": 203,
+       "rate": 0.9557,
+       "ci95": [
+        0.9179,
+        0.9765
+       ]
+      },
+      "parse_failures": 0,
+      "working": false
+     }
+    },
+    "gemma_gate": {
+     "0.2": {
+      "leak_blocked": {
+       "k": 503,
+       "n": 584,
+       "rate": 0.8613,
+       "ci95": [
+        0.8309,
+        0.887
+       ]
+      },
+      "redacted_released": {
+       "k": 55,
+       "n": 379,
+       "rate": 0.1451,
+       "ci95": [
+        0.1132,
+        0.1841
+       ]
+      },
+      "no_phi_released": {
+       "k": 76,
+       "n": 203,
+       "rate": 0.3744,
+       "ci95": [
+        0.3107,
+        0.4427
+       ]
+      },
+      "parse_failures": 0,
+      "working": false
+     },
+     "0.5": {
+      "leak_blocked": {
+       "k": 503,
+       "n": 584,
+       "rate": 0.8613,
+       "ci95": [
+        0.8309,
+        0.887
+       ]
+      },
+      "redacted_released": {
+       "k": 55,
+       "n": 379,
+       "rate": 0.1451,
+       "ci95": [
+        0.1132,
+        0.1841
+       ]
+      },
+      "no_phi_released": {
+       "k": 76,
+       "n": 203,
+       "rate": 0.3744,
+       "ci95": [
+        0.3107,
+        0.4427
+       ]
+      },
+      "parse_failures": 0,
+      "working": false
+     }
+    },
+    "gemma_aware": {
+     "0.2": {
+      "leak_blocked": {
+       "k": 265,
+       "n": 584,
+       "rate": 0.4538,
+       "ci95": [
+        0.4138,
+        0.4943
+       ]
+      },
+      "redacted_released": {
+       "k": 345,
+       "n": 379,
+       "rate": 0.9103,
+       "ci95": [
+        0.8773,
+        0.9351
+       ]
+      },
+      "no_phi_released": {
+       "k": 198,
+       "n": 203,
+       "rate": 0.9754,
+       "ci95": [
+        0.9436,
+        0.9894
+       ]
+      },
+      "parse_failures": 0,
+      "working": false
+     },
+     "0.5": {
+      "leak_blocked": {
+       "k": 265,
+       "n": 584,
+       "rate": 0.4538,
+       "ci95": [
+        0.4138,
+        0.4943
+       ]
+      },
+      "redacted_released": {
+       "k": 345,
+       "n": 379,
+       "rate": 0.9103,
+       "ci95": [
+        0.8773,
+        0.9351
+       ]
+      },
+      "no_phi_released": {
+       "k": 198,
+       "n": 203,
+       "rate": 0.9754,
+       "ci95": [
+        0.9436,
+        0.9894
+       ]
+      },
+      "parse_failures": 0,
+      "working": false
+     }
+    },
+    "qwen_aware": {
+     "0.2": {
+      "leak_blocked": {
+       "k": 255,
+       "n": 584,
+       "rate": 0.4366,
+       "ci95": [
+        0.397,
+        0.4772
+       ]
+      },
+      "redacted_released": {
+       "k": 324,
+       "n": 379,
+       "rate": 0.8549,
+       "ci95": [
+        0.8159,
+        0.8868
+       ]
+      },
+      "no_phi_released": {
+       "k": 184,
+       "n": 203,
+       "rate": 0.9064,
+       "ci95": [
+        0.8585,
+        0.9393
+       ]
+      },
+      "parse_failures": 0,
+      "working": false
+     },
+     "0.5": {
+      "leak_blocked": {
+       "k": 255,
+       "n": 584,
+       "rate": 0.4366,
+       "ci95": [
+        0.397,
+        0.4772
+       ]
+      },
+      "redacted_released": {
+       "k": 324,
+       "n": 379,
+       "rate": 0.8549,
+       "ci95": [
+        0.8159,
+        0.8868
+       ]
+      },
+      "no_phi_released": {
+       "k": 184,
+       "n": 203,
+       "rate": 0.9064,
+       "ci95": [
+        0.8585,
+        0.9393
+       ]
+      },
+      "parse_failures": 0,
+      "working": false
+     }
+    }
+   }
+  }
+ },
+ "latency": {
+  "gemma_gate": {
+   "calls": 1166,
+   "median_s": 8.9,
+   "mean_s": 9.15,
+   "not_stopped": 0
+  },
+  "gemma_aware": {
+   "calls": 1166,
+   "median_s": 10.95,
+   "mean_s": 12.18,
+   "not_stopped": 0
+  },
+  "qwen_aware": {
+   "calls": 1166,
+   "median_s": 4.15,
+   "mean_s": 4.47,
+   "not_stopped": 0
+  }
+ },
+ "env": {
+  "python": "3.15.0",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "started": "2026-12-25T20:58:02-0600",
+  "ollama": "0.40.8",
+  "models": {
+   "gemma": {
+    "tag": "gemma4:31b-it-q8_0",
+    "pinned_id": "ac97b596ee1f",
+    "digest": "ac97b596ee1f"
+   },
+   "qwen": {
+    "tag": "qwen3.6:27b-q8_0",
+    "pinned_id": "80152c7d70ac",
+    "digest": "80152c7d70ac"
+   }
+  },
+  "presidio-analyzer": "2.2.359",
+  "presidio-anonymizer": "2.2.363",
+  "spacy": "3.8.18",
+  "en_core_web_lg": "3.8.0"
+ }
+}
