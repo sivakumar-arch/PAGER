@@ -1,0 +1,69 @@
+{
+ "protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 2)",
+ "notes_used": 1165,
+ "excluded_missing_from_id_deid": 1,
+ "old_to_new_note_class": {
+  "primary": {
+   "leak->leak": 130,
+   "leak->no_phi": 262,
+   "leak->redacted": 48,
+   "no_phi->leak": 4,
+   "no_phi->no_phi": 419,
+   "no_phi->redacted": 8,
+   "redacted->leak": 12,
+   "redacted->no_phi": 78,
+   "redacted->redacted": 204
+  },
+  "secondary": {
+   "leak->leak": 328,
+   "leak->no_phi": 197,
+   "leak->redacted": 59,
+   "no_phi->no_phi": 202,
+   "redacted->leak": 12,
+   "redacted->no_phi": 36,
+   "redacted->redacted": 331
+  }
+ },
+ "presidio_residual_by_gold_type": {
+  "Age": {
+   "spans": 3,
+   "survived": 3
+  },
+  "Date": {
+   "spans": 476,
+   "survived": 117
+  },
+  "DateYear": {
+   "spans": 44,
+   "survived": 22
+  },
+  "HCPName": {
+   "spans": 546,
+   "survived": 135
+  },
+  "Location": {
+   "spans": 364,
+   "survived": 272
+  },
+  "Other": {
+   "spans": 3,
+   "survived": 2
+  },
+  "PTName": {
+   "spans": 54,
+   "survived": 6
+  },
+  "PTNameInitial": {
+   "spans": 1,
+   "survived": 1
+  },
+  "Phone": {
+   "spans": 53,
+   "survived": 13
+  },
+  "RelativeProxyName": {
+   "spans": 175,
+   "survived": 35
+  }
+ }
+}
