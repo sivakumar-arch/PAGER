@@ -52,6 +52,9 @@ def _philter(python: str, items: list[tuple[str, str]], work: Path, tag: str) ->
 
 
 def cmd_physionet_philter(args) -> None:
+    """E1 as fixed by Amendment 2 (Part B): official gold (id.deid), <REDACTED> markers for LLM verifiers."""
+    from gold_data import gold_for_notes, load_deid, load_phrase_types, load_res_offsets, norm_key, normalise_masks
+    from run_correction import gold_metrics, spans_gold
     work = rx.check_outside_repo(Path(args.work))
     rx.check_gpu_memory()
     client = OllamaClient()
@@ -61,45 +64,49 @@ def cmd_physionet_philter(args) -> None:
     prior = work / "sample_keys.json"
     if prior.exists() and json.loads(prior.read_text()) != keys:
         sys.exit("STOP: sample differs from the frozen run's sample_keys.json")
-    print(f"sample {len(sample)} notes", flush=True)
+    g = Path(args.gold).expanduser()
+    gold, gstats = gold_for_notes(load_res_offsets(args.data), load_deid(g / "id.deid"),
+                                  load_phrase_types(g / "id-phi.phrase"))
+    used = [n for n in sample if norm_key(n.key) in gold]
+    ukeys = [n.key for n in used]
+    print(f"sample {len(sample)} notes; {len(used)} in id.deid", flush=True)
 
     pres = LivePresidio(JsonlCache(work / "presidio.jsonl", forbid_inside=ROOT))
-    p_out = {n.key: pres.deidentify(n.text) for n in sample}                        # cached from the v1 run
-    ph_deid, versions = _philter(args.philter_python, [(n.key, n.text) for n in sample], work, "deid")
-    ph_on_pres, _ = _philter(args.philter_python, [(k, p_out[k]) for k in keys], work, "verify_presidio")
-    ph_self, _ = _philter(args.philter_python, [(k, ph_deid[k][0]) for k in keys], work, "verify_self")
-    f_out = {k: ph_deid[k][0] for k in keys}
+    p_out = {n.key: pres.deidentify(n.text) for n in used}                          # cached from the v1 run
+    ph_deid, versions = _philter(args.philter_python, [(n.key, n.text) for n in used], work, "deid")
+    ph_on_pres, _ = _philter(args.philter_python, [(k, p_out[k]) for k in ukeys], work, "verify_presidio")
+    ph_self, _ = _philter(args.philter_python, [(k, ph_deid[k][0]) for k in ukeys], work, "verify_self")
+    f_out = {k: ph_deid[k][0] for k in ukeys}
+    text_of = {n.key: n.text for n in used}
+    f_llm = {k: normalise_masks(text_of[k], f_out[k]) for k in ukeys}                # same marker for every LLM arm
     print("philter done", flush=True)
 
     caches = {n: JsonlCache(work / f"{n}.jsonl", forbid_inside=ROOT) for n in ("gemma_gate", "gemma_aware", "qwen_aware")}
     dets = {"gemma_gate": rx.llm("gemma", rx.GATE_PROMPT, caches["gemma_gate"], client, "gemma_gate"),
             "gemma_aware": rx.llm("gemma", rx.AWARE_PROMPT, caches["gemma_aware"], client, "gemma_aware"),
             "qwen_aware": rx.llm("qwen", rx.AWARE_PROMPT, caches["qwen_aware"], client, "qwen_aware")}
-    texts = [p_out[k] for k in keys] + [f_out[k] for k in keys]                     # Presidio texts are cache hits
-    pr = rx.Progress("presidio on philter output", len(keys))
-    for k in keys:
+    texts = [p_out[k] for k in ukeys] + [f_llm[k] for k in ukeys]                     # Presidio texts are cache hits
+    pr = rx.Progress("presidio on philter output", len(ukeys))
+    for k in ukeys:
         pres.score(f_out[k])
         pr.tick(True)
     rx.run_llm_phase(client, "gemma", [dets["gemma_gate"], dets["gemma_aware"]], texts, "gemma verifiers")
     rx.run_llm_phase(client, "qwen", [dets["qwen_aware"]], texts, "qwen verifier")
 
-    def rows_for(outputs: dict, rule_scores: dict) -> tuple[list, dict, int]:
+    def rows_for(outputs: dict, llm_inputs: dict, rule_scores: dict) -> tuple[list, dict, int]:
         rows, counts, excluded = [], {}, 0
-        for n in sample:
+        for n in used:
             o = outputs[n.key]
-            spans = []
-            for s in n.spans:
-                if len(s.value) <= 1:
-                    excluded += 1
-                    continue
-                sv = rx.survives(s.value, o)
-                spans.append((s.cls, s.label, sv))
-                c = counts.setdefault(s.label, {"spans": 0, "survived": 0})
-                c["spans"] += 1
-                c["survived"] += int(sv)
+            spans, e = spans_gold(gold[norm_key(n.key)], o)
+            excluded += e
+            for s in gold[norm_key(n.key)]:
+                if len(s.value) > 1:
+                    c = counts.setdefault(s.ptype, {"spans": 0, "survived": 0})
+                    c["spans"] += 1
+                    c["survived"] += int(rx.survives(s.value, o))
             sc = {name: rule_scores[name](n.key, o) for name in rule_scores}
             for name, d in dets.items():
-                det = d.score(o)
+                det = d.score(llm_inputs[n.key])
                 sc[name] = (det.score, det.ok)
             rows.append({"spans": spans, "scores": sc})
         return rows, counts, excluded
@@ -107,20 +114,23 @@ def cmd_physionet_philter(args) -> None:
     philter_score = lambda table: (lambda k, o: (1.0 if table[k][1] > 0 else 0.0, True))     # noqa: E731
     aware_score = lambda table: (lambda k, o: (1.0 if masked_outside_markers(o, table[k][0]) else 0.0, True))  # noqa: E731
     presidio_score = lambda k, o: (pres.score(o).score, True)                                 # noqa: E731
-    rows_p, counts_p, excl = rows_for(p_out, {"presidio": presidio_score, "philter": philter_score(ph_on_pres),
-                                              "philter_aware": aware_score(ph_on_pres)})
+    rows_p, counts_p, excl = rows_for(p_out, p_out, {"presidio": presidio_score, "philter": philter_score(ph_on_pres),
+                                                     "philter_aware": aware_score(ph_on_pres)})
     # on Philter's own output, positions already "*" are never counted, so both Philter verifiers coincide
-    rows_f, counts_f, _ = rows_for(f_out, {"presidio": presidio_score, "philter": philter_score(ph_self),
-                                           "philter_aware": philter_score(ph_self)})
+    rows_f, counts_f, _ = rows_for(f_out, f_llm, {"presidio": presidio_score, "philter": philter_score(ph_self),
+                                                  "philter_aware": philter_score(ph_self)})
     verifiers = ["presidio", "philter", "philter_aware", "gemma_gate", "gemma_aware", "qwen_aware"]
     rx.write("physionet_matrix_aggregate.json", {
-        "protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 1, E1)",
-        "sample": {"notes": len(sample), "excluded_single_char_spans": excl},
+        "protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 1 E1; Amendment 2 Part B)",
+        "gold": "id.deid offsets + id-phi.phrase types (deid 1.1)",
+        "sample": {"notes_specified": len(sample), "notes_used": len(used), "excluded_single_char_gold_spans": excl,
+                   "untyped_gold_spans": gstats["untyped_spans"]},
         "philter": versions,
+        "llm_input_on_philter_output": "each run of Philter-masked positions replaced by <REDACTED>",
         "same_tool_cells": ["presidio_deid|presidio", "philter_deid|philter", "philter_deid|philter_aware"],
-        "deidentifier_residual_by_label": {"presidio": counts_p, "philter": counts_f},
-        "metrics": {"presidio_deid": rx.physionet_metrics(rows_p, verifiers),
-                    "philter_deid": rx.physionet_metrics(rows_f, verifiers)},
+        "deidentifier_residual_by_gold_type": {"presidio": counts_p, "philter": counts_f},
+        "metrics": {"presidio_deid": gold_metrics(rows_p, verifiers),
+                    "philter_deid": gold_metrics(rows_f, verifiers)},
         "latency": {k: rx.latency(c) for k, c in caches.items()},
         "env": rx.env_record(client, ["gemma", "qwen"])})
 
@@ -354,6 +364,8 @@ def main() -> None:
     p = sub.add_parser("physionet-philter")
     p.add_argument("--data", required=True); p.add_argument("--work", required=True)
     p.add_argument("--philter-python", default=str(Path("~/philter-venv311/bin/python").expanduser()))
+    p.add_argument("--gold", default=str(Path("~/physionet/deid-1.1").expanduser()),
+                   help="folder with id.deid and id-phi.phrase (Amendment 2)")
     a = sub.add_parser("asq-robust"); a.add_argument("--data", required=True); a.add_argument("--work", required=True)
     sub.add_parser("h2-qwen")
     sub.add_parser("gate-variants")

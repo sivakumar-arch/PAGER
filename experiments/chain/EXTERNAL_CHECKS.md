@@ -165,3 +165,59 @@ After night 2: `physionet-philter` (uses the night-1 caches outside the reposito
 ### Erratum 1 to Amendment 1 (25 Dec 2026)
 
 E1 said "the same 1,200-note sample". The rule in Section 2.4 is unchanged and was applied as written: the corpus has fewer than 1,000 tagged notes, so all of them are taken, plus 200 untagged notes, giving 1,166 notes (the count printed by the night-1 run before any LLM verifier had finished). E1 now says "the same sample as Section 2.4"; the code already compared against `sample_keys.json` and needed no change. Written while the night-1 run was in progress; no aggregate existed.
+
+### Amendment 2 (26 Dec 2026): official gold standard, exploratory analyses of night 1, E1 fixed before it runs
+
+**Status when written.** Seen: the night-1 aggregate (`physionet_aggregate.json`, commit `4efce36`) and a labels-only comparison of `id.res` with `id.deid` (`compare_gold.py`; span counts only, no verifier output). Not yet computed: every corrected metric, the old-to-new class table and every Part A analysis below. Not yet run: E1. Also seen before this amendment was committed: the night-2 aggregates (ASQ-PHI and the gate set with Qwen, commit `4577158`); no rule below concerns them. **Timing disclosure:** the rule that a disagreement between the two files leads to reporting both results was stated in the working discussion before the comparison ran; it is committed here after the comparison's span counts were seen.
+
+#### 2.0 What was found
+
+`id.res` is the deid tool's output, not the expert annotation. Against the gold offsets in `id.deid` (open-access deid 1.1 package), 1,720 of 1,779 gold spans are covered by a tag (recall 0.967) and 1,618 of 2,164 tags overlap a gold span (precision 0.748); 546 tags have no gold span and 59 gold spans have no tag. These match the evaluation of the tool on this corpus (Neamatullah et al., BMC Med Inform Decis Mak 2008, 8:32: 1,779 PHI instances, recall 0.967, precision 0.749). False tags concentrate in `DD-DD` (176 of 550, mostly numeric ranges), "Last Name (un)" (65 of 78), the "(Titles)" and "(LF)" labels and "Name (NI)" (38 of 119); Hospital and Wardname tags are sound (241 of 244). Section 2.2 named `id.res` as gold: this is an error in the protocol, found after results, not a deviation from it.
+
+#### 2.1 Correction (unconditional)
+
+From here on the gold standard is `id.deid`. The paper reports the as-specified result (Section 2.2) and the corrected result under the same criterion (Section 2.7) and says which is which; the corrected result is the analysis of record. A pass that appears only under corrected labels is provisional until E1.
+
+#### 2.2 Gold definition (code: `gold_data.py`)
+
+- Offsets: `id.deid` offset + 1 = note-text offset, end exclusive (98.8% of gold spans fall on word boundaries under this convention; no other exceeds 10%).
+- Types: `PHI_Type` from `id-phi.phrase` (same package), joined on patient, note, start and end. An `id.deid` span without a type counts as `Other`; their number is reported.
+- Survival: the frozen residual rule (Section 2.5) applied to the gold span's text in `id.text`. Tags play no part in survival, so the 318 gold spans that tags cover only partly need no rule. Gold values of one character are excluded and counted.
+- Records absent from `id.deid` (nine in the corpus): gold status unknown, not "no PHI"; excluded from every corrected analysis; the number in the sample is reported.
+- Sample unchanged: the 1,166 notes of Section 2.4. Disclosed: the 1,268 notes the tool did not tag (six gold spans) were not evaluated.
+
+#### 2.3 Classes and kinds (fixed before any corrected metric)
+
+- **patient:** PTName, PTNameInitial, RelativeProxyName, Date, Phone, Age, Other, and Location not overlapping a Hospital or Wardname tag; any unknown type.
+- **clinician:** HCPName. **facility:** Location overlapping a Hospital or Wardname tag (the only use of `id.res`, whose tags in those two categories are sound). **year:** DateYear (year only; not a Safe Harbor identifier).
+- Primary analysis: patient. Secondary (all PHI): all four classes; it needs no mapping beyond the gold types and is the more robust of the two.
+- Kinds: name (PTName, PTNameInitial, RelativeProxyName, HCPName), date (Date, DateYear), other (the rest). A leak note's kind is "name" if any surviving span is a name, otherwise "date_only", "other_only" or "date_other".
+
+#### 2.4 Procedure (code: `run_correction.py`; no model is called, all responses replayed from the night-1 caches)
+
+1. `check`: gold types, untyped spans, missing records.
+2. `classes`: note class under `id.res` against `id.deid`, from Presidio outputs only (blind to verifiers); Presidio residual by gold type.
+3. `recompute`: first reproduces the committed as-specified metrics from the caches and stops unless they are identical; then the corrected metrics; then Part A.
+
+#### 2.5 Added metrics (corrected night 1 and E1)
+
+Separation = leak_blocked - (1 - redacted_released). End-to-end leak = released leak notes / (leak + redacted notes). Both per verifier, analysis and threshold, with Wilson intervals. The criterion is unchanged.
+
+#### 2.6 Part A (exploratory; corrected labels only; tau 0.2; both analyses)
+
+- Overlap of the Gemma and Qwen marker-aware decisions on leak notes.
+- Leak notes by surviving kind, and each verifier's block rate per kind.
+- Block if any flags, for every combination of two to four verifiers.
+
+A verifier or combination that meets the criterion only on a subset or only here does not change the conclusion of record; it can motivate a confirmatory run, not establish a pass. The bound on bare-number spans proposed earlier is dropped: the gold file now decides those spans.
+
+#### 2.7 Part B: E1 fixed before it runs (replaces the corresponding E1 bullets of Amendment 1)
+
+- Gold, classes, kinds and the added metrics as in 2.2 to 2.5; denominators are the notes present in `id.deid`, the same for both de-identifiers; intervals reported.
+- LLM verifiers on Philter output receive the text with each run of positions Philter masked (output `*`, input not `*`) replaced by `<REDACTED>`, located from positions, so asterisks typed in the note are untouched. Every LLM verifier gets the same input. Residual difference stated: these markers carry no entity type; Presidio's do. Rule verifiers (Presidio, Philter) score the raw output; Philter on Presidio output uses the marker-aware rule of Amendment 1.
+- Residuals are reported by gold type.
+
+#### 2.8 Expectation
+
+Removing the tool's false tags should lower the Presidio residue and raise the verifiers' block rates on leak notes (some "leaks" were numeric ranges the verifiers rightly ignored). No prediction is made about whether any verifier meets the criterion.
+
