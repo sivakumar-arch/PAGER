@@ -21,7 +21,9 @@ Under SRC and SRC-FC, a record-access hop is declared PHI even when it directly 
 
 ## Hop input
 
-A hop's input is the step's fixed `input_text` if the plan sets it, otherwise the request text at hop 1 and the previous hop's output after that. A step that also receives the request text must set `uses_request`. Agents are assumed stateless across hops (or isolated per chain): an agent's output depends only on its input for that hop.
+The gate composes every hop's input. The upstream part is the request text at hop 1 and the previous hop's output after that. If a step sets `uses_request`, the gate itself appends the request text to what it sends, and the same flag triggers the request join in the label rule; a plan can request the flag but cannot make the sent text and the label disagree. The verifier after a declassifier scores the upstream part; the request part is covered by the join. Agents are assumed stateless across hops (or isolated per chain): an agent's output depends only on its input for that hop.
+
+Plan-supplied text (`ChainStep.input_text`) after hop 1 is treated as request-joined: the planner sees only the request, so any text it supplies derives from the request, and the step takes the join of its label and the request's label (`ChainExecutor(..., fixed_inputs="join_request")`, the default). The frozen gate scenarios use `input_text` to feed recorded mock outputs (each stands for the previous agent's output), so every replay of them runs with `fixed_inputs="replay"`, which keeps their results unchanged.
 
 ## Detectors
 

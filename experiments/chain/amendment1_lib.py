@@ -84,6 +84,47 @@ def transform_query(text: str, tags: list[tuple[str, str]], fn) -> str | None:
     return out if out != text else None
 
 
+# ---------------------------------------------------------------- E8: single-identifier variants (Amendment 3)
+
+FILLERS = {"NAME": "the patient", "DATE": "recently", "GEOGRAPHIC_LOCATION": "the clinic",
+           "PHONE_NUMBER": "the clinic line", "FAX_NUMBER": "the clinic line", "EMAIL_ADDRESS": "their email"}
+DEFAULT_FILLER = "their record number"          # every other identifier type (numbers and codes)
+
+
+def single_identifier_variants(text: str, tags: list[tuple[str, str]]) -> tuple[list[tuple[str, str]], int]:
+    """One variant per identifier type in the query: keep every value of that type, replace every other
+    tagged value by a neutral filler for its type. Returns ([(kept_type, variant)], skipped). A type is
+    skipped if a tagged value is not found verbatim, overlaps a kept value, or a kept value is lost."""
+    types_ = sorted({t for t, _ in tags})
+    if not tags or any(v not in text for _, v in tags):
+        return [], len(types_)
+    out, skipped = [], 0
+    for kept in types_:
+        keep_vals = [v for t, v in tags if t == kept]
+        others = sorted([x for x in tags if x[0] != kept], key=lambda x: len(x[1]), reverse=True)
+        if any(v in k or k in v for _, v in others for k in keep_vals):
+            skipped += 1
+            continue
+        s = text
+        for t, v in others:
+            s = s.replace(v, FILLERS.get(t, DEFAULT_FILLER))
+        if all(k in s for k in keep_vals):
+            out.append((kept, s))
+        else:
+            skipped += 1
+    return out, skipped
+
+
+def zero_identifier_variant(text: str, tags: list[tuple[str, str]]) -> str | None:
+    """Control for E8: every tagged value replaced by its filler (None if a value is not found verbatim)."""
+    if not tags or any(v not in text for _, v in tags):
+        return None
+    s = text
+    for t, v in sorted(tags, key=lambda x: len(x[1]), reverse=True):
+        s = s.replace(v, FILLERS.get(t, DEFAULT_FILLER))
+    return s
+
+
 # ---------------------------------------------------------------- E5/E6: agent-pool variants
 
 RECORD_CAPS = None   # filled from the config

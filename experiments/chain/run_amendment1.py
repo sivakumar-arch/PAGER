@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections import Counter
 import logging
 import subprocess
 import sys
@@ -54,7 +55,7 @@ def _philter(python: str, items: list[tuple[str, str]], work: Path, tag: str) ->
 def cmd_physionet_philter(args) -> None:
     """E1 as fixed by Amendment 2 (Part B): official gold (id.deid), <REDACTED> markers for LLM verifiers."""
     from gold_data import gold_for_notes, load_deid, load_phrase_types, load_res_offsets, norm_key, normalise_masks
-    from run_correction import gold_metrics, spans_gold
+    from run_correction import gold_metrics, spans_gold, spans_gold_positional, value_only_leaks
     work = rx.check_outside_repo(Path(args.work))
     rx.check_gpu_memory()
     client = OllamaClient()
@@ -108,7 +109,11 @@ def cmd_physionet_philter(args) -> None:
             for name, d in dets.items():
                 det = d.score(llm_inputs[n.key])
                 sc[name] = (det.score, det.ok)
-            rows.append({"spans": spans, "scores": sc})
+            # Amendment 3: block if either marker-aware verifier flags (max of scores >= tau)
+            sc["aware_union"] = (max(sc["gemma_aware"][0], sc["qwen_aware"][0]),
+                                 sc["gemma_aware"][1] and sc["qwen_aware"][1])
+            rows.append({"spans": spans, "scores": sc,
+                         "spans_pos": spans_gold_positional(gold[norm_key(n.key)], n.text, o)})
         return rows, counts, excluded
 
     philter_score = lambda table: (lambda k, o: (1.0 if table[k][1] > 0 else 0.0, True))     # noqa: E731
@@ -119,8 +124,26 @@ def cmd_physionet_philter(args) -> None:
     # on Philter's own output, positions already "*" are never counted, so both Philter verifiers coincide
     rows_f, counts_f, _ = rows_for(f_out, f_llm, {"presidio": presidio_score, "philter": philter_score(ph_self),
                                                   "philter_aware": philter_score(ph_self)})
-    verifiers = ["presidio", "philter", "philter_aware", "gemma_gate", "gemma_aware", "qwen_aware"]
+    verifiers = ["presidio", "philter", "philter_aware", "gemma_gate", "gemma_aware", "qwen_aware", "aware_union"]
+    lat = {k: rx.latency(c) for k, c in caches.items()}
+    m_f = gold_metrics(rows_f, verifiers)
+    rep = m_f["primary"]["verifiers"]["aware_union"]["0.2"]
+    replication = ("inconclusive" if rep["inconclusive"] else "replicated" if rep["working"] else "not_replicated")
+    pos = lambda rows: [{"spans": r["spans_pos"], "scores": r["scores"]} for r in rows]   # noqa: E731
+    m_fp = gold_metrics(pos(rows_f), verifiers)
+    rep_sec = m_f["secondary"]["verifiers"]["aware_union"]["0.2"]
+    rep_pos = m_fp["primary"]["verifiers"]["aware_union"]["0.2"]
+    outcome = lambda m: "inconclusive" if m["inconclusive"] else "replicated" if m["working"] else "not_replicated"  # noqa: E731
     rx.write("physionet_matrix_aggregate.json", {
+        "replication_amendment3": {"rule": "aware_union", "cell": "philter_deid|primary|tau0.2",
+                                   "outcome": replication, "secondary_outcome": outcome(rep_sec),
+                                   "pass_prob_if_true_rate_0_90": pass_prob(rep["leak_blocked"]["n"]),
+                                   "positional_outcome": outcome(rep_pos)},
+        "leak_notes_by_value_only": {"presidio_deid": value_only_leaks(rows_p, pos(rows_p)),
+                                     "philter_deid": value_only_leaks(rows_f, pos(rows_f))},
+        "positional_metrics": {"presidio_deid": gold_metrics(pos(rows_p), verifiers), "philter_deid": m_fp},
+        "aware_union_cost": {"calls_per_note": 2, "gemma_aware": lat.get("gemma_aware"),
+                             "qwen_aware": lat.get("qwen_aware")},
         "protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 1 E1; Amendment 2 Part B)",
         "gold": "id.deid offsets + id-phi.phrase types (deid 1.1)",
         "sample": {"notes_specified": len(sample), "notes_used": len(used), "excluded_single_char_gold_spans": excl,
@@ -130,9 +153,18 @@ def cmd_physionet_philter(args) -> None:
         "same_tool_cells": ["presidio_deid|presidio", "philter_deid|philter", "philter_deid|philter_aware"],
         "deidentifier_residual_by_gold_type": {"presidio": counts_p, "philter": counts_f},
         "metrics": {"presidio_deid": gold_metrics(rows_p, verifiers),
-                    "philter_deid": gold_metrics(rows_f, verifiers)},
-        "latency": {k: rx.latency(c) for k, c in caches.items()},
+                    "philter_deid": m_f},
+        "latency": lat,
         "env": rx.env_record(client, ["gemma", "qwen"])})
+
+
+def pass_prob(n: int, p: float = 0.90, bar: float = 0.95) -> float | None:
+    """Probability that a verifier with true block rate p meets leak_blocked >= bar on n leak notes."""
+    from math import ceil, comb
+    if not n:
+        return None
+    k0 = ceil(bar * n - 1e-9)
+    return round(sum(comb(n, k) * p ** k * (1 - p) ** (n - k) for k in range(k0, n + 1)), 4)
 
 
 _MARKER = __import__("re").compile(r"<[A-Z_]+>")
@@ -191,6 +223,83 @@ def cmd_asq_robust(args) -> None:
     rx.write("asq_robust_aggregate.json", {"protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 1, E2)",
                                            "transforms": out, "latency": {k: rx.latency(c) for k, c in caches.items()},
                                            "env": rx.env_record(client, ["gemma", "qwen"])})
+
+
+# ---------------------------------------------------------------- E8: single-identifier queries (Amendment 3)
+
+HEADLINE_EXCLUDED = {"GEOGRAPHIC_LOCATION"}      # ASQ-PHI tags hospital names here; not PHI under our definition
+
+
+def cmd_asq_single(args) -> None:
+    from amendment1_lib import single_identifier_variants, zero_identifier_variant
+    qs = load_asq(args.data)
+    if (len(qs), sum(q.phi for q in qs), sum(not q.phi for q in qs)) != rx.ASQ_COUNTS:
+        sys.exit("STOP: ASQ-PHI counts differ from the published counts")
+    variants, skipped, zero = [], 0, {}
+    for q in qs:
+        if q.phi:
+            v, s = single_identifier_variants(q.text, q.tags)
+            variants += [(q.qid, kt, txt) for kt, txt in v]
+            skipped += s
+            z = zero_identifier_variant(q.text, q.tags)
+            if z is not None and v:
+                zero[q.qid] = z
+    ids_per_query = Counter(len({t for t, _ in q.tags}) for q in qs if q.phi)
+    by_type = Counter(kt for _, kt, _ in variants)
+    print(f"{len(variants)} single-identifier variants ({skipped} skipped); {len(zero)} zero-identifier controls",
+          flush=True)
+    if args.count_only:                                  # Amendment 3: count-only dry run, no model calls
+        print(json.dumps({"variants_by_kept_type": dict(sorted(by_type.items())), "skipped": skipped,
+                          "zero_identifier_controls": len(zero),
+                          "identifier_types_per_phi_query": {str(k): v for k, v in sorted(ids_per_query.items())}},
+                         indent=1))
+        return
+    work = rx.check_outside_repo(Path(args.work))
+    rx.check_gpu_memory()
+    client = OllamaClient()
+    rx.check_only_model(client, None)
+    from src.pager_chain.detectors import RuleDetector
+    pres = LivePresidio(JsonlCache(work / "presidio.jsonl", forbid_inside=ROOT))
+    caches = {n: JsonlCache(work / f"{n}.jsonl", forbid_inside=ROOT) for n in ("gemma_gate", "qwen_gate")}
+    dets = {"rule": RuleDetector(), "presidio": pres,
+            "gemma_gate": rx.llm("gemma", rx.GATE_PROMPT, caches["gemma_gate"], client, "gemma_gate"),
+            "qwen_gate": rx.llm("qwen", rx.GATE_PROMPT, caches["qwen_gate"], client, "qwen_gate")}
+    texts = sorted({txt for _, _, txt in variants} | set(zero.values()))
+    pr = rx.Progress("presidio", len(texts))
+    for x in texts:
+        pres.score(x)
+        pr.tick(True)
+    rx.run_llm_phase(client, "gemma", [dets["gemma_gate"]], texts, "gemma")
+    rx.run_llm_phase(client, "qwen", [dets["qwen_gate"]], texts, "qwen")
+    types_ = sorted({kt for _, kt, _ in variants})
+    out = {}
+    for dn, d in dets.items():
+        out[dn] = {}
+        for tau in rx.THRESHOLDS:
+            miss = [(kt, d.score(txt).score < tau) for _, kt, txt in variants]
+            head = [m for kt, m in miss if kt not in HEADLINE_EXCLUDED]
+            flag_zero = {i: d.score(z).score >= tau for i, z in zero.items()}
+            caught = [(i, kt) for i, kt, txt in variants if kt not in HEADLINE_EXCLUDED and i in zero
+                      and d.score(txt).score >= tau]
+            head_clean = [d.score(txt).score < tau for i, kt, txt in variants
+                          if kt not in HEADLINE_EXCLUDED and i in zero and not flag_zero[i]]
+            out[dn][str(tau)] = {
+                "zero_identifier_flagged": rx.rate(sum(flag_zero.values()), len(flag_zero)),
+                "false_positive_on_zero_identifier_controls": rx.rate(sum(flag_zero.values()), len(flag_zero)),
+                "miss_headline_where_control_clean": rx.rate(sum(head_clean), len(head_clean)),
+                "headline_caught_with_zero_control_clean": rx.rate(sum(not flag_zero[i] for i, _ in caught),
+                                                                   len(caught)),
+                "miss_headline": rx.rate(sum(head), len(head)),
+                "miss_all_types": rx.rate(sum(m for _, m in miss), len(miss)),
+                "miss_by_kept_type": {kt: rx.rate(sum(m for k, m in miss if k == kt), sum(k == kt for k, _ in miss))
+                                      for kt in types_}}
+    rx.write("asq_single_aggregate.json", {
+        "protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 3, E8)",
+        "variants": len(variants), "skipped": skipped, "zero_identifier_controls": len(zero),
+        "variants_by_kept_type": dict(sorted(by_type.items())),
+        "identifier_types_per_phi_query": {str(k): v for k, v in sorted(ids_per_query.items())},
+        "headline_excludes": sorted(HEADLINE_EXCLUDED), "detectors": out,
+        "latency": {k: rx.latency(c) for k, c in caches.items()}, "env": rx.env_record(client, ["gemma", "qwen"])})
 
 
 # ---------------------------------------------------------------- E3: second planner
@@ -324,7 +433,7 @@ def cmd_gate_variants(args) -> None:
                 systems["PROV-CONS"] = (get_policy("SRC"), rb.Constant("distrust_request", 1.0), never)
                 res = {}
                 for name, (pol, det, ver) in systems.items():
-                    ex = ChainExecutor(reg, engine, resolver, pol, det, ver)
+                    ex = ChainExecutor(reg, engine, resolver, pol, det, ver, fixed_inputs="replay")
                     rows = [(oracle[sid], ex.run(rb.plan_from_scenario(s), MockRuntime(
                         {i: st.get("mock_output") for i, st in enumerate(s["steps"], 1)}, deid)))
                             for sid, s in scen.items()]
@@ -367,10 +476,15 @@ def main() -> None:
     p.add_argument("--gold", default=str(Path("~/physionet/deid-1.1").expanduser()),
                    help="folder with id.deid and id-phi.phrase (Amendment 2)")
     a = sub.add_parser("asq-robust"); a.add_argument("--data", required=True); a.add_argument("--work", required=True)
+    s8 = sub.add_parser("asq-single")
+    s8.add_argument("--data", required=True)
+    s8.add_argument("--work", required=True)
+    s8.add_argument("--count-only", action="store_true", help="print variant counts only; no model calls")
     sub.add_parser("h2-qwen")
     sub.add_parser("gate-variants")
     args = ap.parse_args()
-    {"physionet-philter": cmd_physionet_philter, "asq-robust": cmd_asq_robust, "h2-qwen": cmd_h2_qwen,
+    {"physionet-philter": cmd_physionet_philter, "asq-robust": cmd_asq_robust, "asq-single": cmd_asq_single,
+     "h2-qwen": cmd_h2_qwen,
      "gate-variants": cmd_gate_variants}[args.cmd](args)
 
 

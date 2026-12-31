@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
+from difflib import SequenceMatcher
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -158,3 +159,37 @@ def normalise_masks(original: str, masked: str, marker: str = "<REDACTED>") -> s
             i += 1
     out.append(masked[n:])
     return "".join(out)
+
+
+_PLACEHOLDER = re.compile(r"<[A-Z_]+>")
+_GUARD = "\ue000"          # private-use character: cannot occur in the notes
+
+
+def retained_positions(original: str, output: str) -> set[int]:
+    """Indices of `original` whose character is kept, in place, in `output`.
+
+    Same length (Philter masks character by character): compare position by position.
+    Otherwise (Presidio): replace each <ENTITY> placeholder by one guard character first, so that letters
+    inside a placeholder cannot be aligned to a gold token in an all-capitals note, then align."""
+    if len(original) == len(output):
+        return {i for i, (a, b) in enumerate(zip(original, output)) if a == b}
+    guarded = _PLACEHOLDER.sub(_GUARD, output)
+    keep = set()
+    for a, b, n in SequenceMatcher(None, original, guarded, autojunk=False).get_matching_blocks():
+        keep.update(range(a, a + n))
+    return keep
+
+
+def survives_at(start: int, end: int, original: str, keep: set[int]) -> bool:
+    """Amendment 3 positional rule: the identifier is still readable at its own position, i.e. every
+    alphanumeric character of the span is kept, or some whole token of two or more alphanumeric
+    characters is kept."""
+    idx = [i for i in range(start, end) if original[i].isalnum()]
+    if not idx:
+        return False
+    if all(i in keep for i in idx):
+        return True
+    for m in re.finditer(r"[A-Za-z0-9]{2,}", original[start:end]):
+        if all(start + i in keep for i in range(m.start(), m.end())):
+            return True
+    return False

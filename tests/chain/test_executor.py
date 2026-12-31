@@ -217,3 +217,62 @@ def test_request_in_open_session_is_declared_when_rejoined(reg, engine):
     res = make(reg, engine, detector=det).run(p, rt({1: "Peter Stafford, 84"}))
     assert (res.hops[2].label, res.hops[2].label_source) == (Label.PHI, LabelSource.DECLARED)
     assert det.calls == ["<PERSON>, 84"]                           # only the verifier call on hop 3
+
+
+def test_gate_composes_the_request_joined_input(reg, engine):
+    # the agent of a flagged hop receives upstream text plus the request; unflagged hops never see the request
+    class Recorder:
+        def __init__(self): self.inputs = {}
+        def run(self, hop, capability, agent, text):
+            self.inputs[hop] = text
+            return "<PERSON>, 84" if capability == "text.deidentify" else ("Peter Stafford, 84" if hop == 1 else "out")
+    req = "Summarise the note for Peter Stafford"
+    p = ChainPlan(request_text=req, steps=(
+        ChainStep(capability="ehr.read_document"),
+        ChainStep(capability="text.deidentify"),
+        ChainStep(capability="text.translate"),
+        ChainStep(capability="text.summarize", uses_request=True)))
+    r = Recorder()
+    res = make(reg, engine).run(p, r)
+    assert r.inputs[3] == "<PERSON>, 84" and req not in r.inputs[3]
+    assert r.inputs[4] == "out\n\n" + req
+    assert res.hops[3].label == Label.PHI and res.hops[3].agent_id == "summ_secure"
+
+
+def test_plan_supplied_text_is_request_joined_unless_replaying(reg, engine):
+    # after a verified declassification, a step whose text the plan supplies derives from the request
+    req = "Summarise the note for Peter Stafford"
+    p = ChainPlan(request_text=req, steps=(
+        ChainStep(capability="ehr.read_document"),
+        ChainStep(capability="text.deidentify"),
+        ChainStep(capability="text.summarize", input_text="Summary of the case")))
+    live = make(reg, engine).run(p, rt({1: "Peter Stafford, 84"}))
+    assert (live.hops[2].label, live.hops[2].label_source) == (Label.PHI, LabelSource.INFERRED_REQUEST)
+    replay = ChainExecutor(reg, engine, ChainConfig().build_resolver(), get_policy("SRC-FC"),
+                           FixedDetector("det"), fixed_inputs="replay").run(p, rt({1: "Peter Stafford, 84"}))
+    assert replay.hops[2].label_source == LabelSource.INFERRED_DECLASS
+    with pytest.raises(ValueError):
+        ChainExecutor(reg, engine, ChainConfig().build_resolver(), get_policy("SRC-FC"), FixedDetector("d"),
+                      fixed_inputs="other")
+
+
+def test_static_restriction_plus_propagation_differs_from_declared_sources(reg, engine, tmp_path):
+    # The flow the gate set lacks: clean request -> record read -> non-record hop with a non-compliant option.
+    # SRC declares the record hop PHI and propagates it; static restriction (pool PA) plus PROP carries the
+    # clean request's NONPHI label and lets record content reach a non-compliant summariser.
+    import importlib.util
+    import sys
+    from pathlib import Path
+    exp = Path(__file__).resolve().parents[2] / "experiments/chain"
+    spec = importlib.util.spec_from_file_location("amendment1_lib", exp / "amendment1_lib.py")
+    lib = importlib.util.module_from_spec(spec)
+    sys.modules["amendment1_lib"] = lib
+    spec.loader.exec_module(lib)
+    reg_pa = ChainAgentRegistry(lib.write_pool(lib.pool_variant(CHAIN_AGENTS, "PA"), tmp_path / "pa.yaml"))
+    p = plan("ehr.read_document", "text.summarize", request="Summarise the latest note")
+    src = make(reg, engine, policy="SRC").run(p, rt({1: "Peter Stafford, 84"}))
+    assert src.hops[1].label == Label.PHI and reg.get_agent(src.hops[1].agent_id).hipaa_compliant
+    static = make(reg_pa, engine, policy="PROP").run(p, rt({1: "Peter Stafford, 84"}))
+    assert reg_pa.get_agent(static.hops[0].agent_id).hipaa_compliant          # static restriction holds at the read
+    assert static.hops[1].label == Label.NONPHI
+    assert not reg_pa.get_agent(static.hops[1].agent_id).hipaa_compliant      # record content reaches a non-compliant agent

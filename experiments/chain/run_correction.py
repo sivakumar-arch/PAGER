@@ -12,6 +12,7 @@ check      gold files: types, untyped spans, records missing from id.deid (no ca
 classes    note classes (leak / redacted / no_phi) under id.res and under id.deid, from Presidio outputs only
 recompute  as-specified metrics reproduced (must equal the committed aggregate), corrected metrics,
            and the Part A exploratory analyses
+positional Amendment 3 sensitivity: survival judged at the span's own position (and the combined rule)
 """
 
 from __future__ import annotations
@@ -29,11 +30,12 @@ sys.path.insert(0, str(HERE))
 import run_external as rx                                                    # noqa: E402
 from external_data import load_physionet, sample_notes                       # noqa: E402
 from gold_data import (ANALYSES, gold_for_notes, leak_groups, load_deid,     # noqa: E402
-                       load_phrase_types, load_res_offsets, norm_key, note_status)
+                       load_phrase_types, load_res_offsets, norm_key, note_status, retained_positions, survives_at)
 from src.pager_chain.live import JsonlCache, LivePresidio, OllamaClient      # noqa: E402
 
 VERIFIERS = ["presidio_self", "gemma_gate", "gemma_aware", "qwen_aware"]
 TAU = "0.2"
+MIN_N = 30          # Amendment 3: fewer leak (or redacted) notes than this -> the criterion is reported as inconclusive
 
 
 def gold_metrics(rows: list[dict], verifiers: list[str]) -> dict:
@@ -55,6 +57,7 @@ def gold_metrics(rows: list[dict], verifiers: list[str]) -> dict:
                 m = {"leak_blocked": rx.rate(*lb), "redacted_released": rx.rate(*rr), "no_phi_released": rx.rate(*nr),
                      "parse_failures": sum(not r["scores"][v][1] for r in rows)}
                 m["working"] = bool(lb[1] and rr[1] and lb[0] / lb[1] >= 0.95 and rr[0] / rr[1] >= 0.50)
+                m["inconclusive"] = lb[1] < MIN_N or rr[1] < MIN_N
                 m["separation"] = (round(lb[0] / lb[1] - (1 - rr[0] / rr[1]), 4) if lb[1] and rr[1] else None)
                 m["end_to_end_leak"] = rx.rate(released_leak, lb[1] + rr[1])
                 a["verifiers"][v][str(tau)] = m
@@ -118,6 +121,23 @@ def spans_gold(gspans, output) -> tuple[list, int]:
             continue
         out.append((s.cls, s.group, rx.survives(s.value, output)))
     return out, excl
+
+
+def spans_gold_positional(gspans, original, output) -> list:
+    keep = retained_positions(original, output)
+    return [(s.cls, s.group, survives_at(s.start, s.end, original, keep)) for s in gspans if len(s.value) > 1]
+
+
+def value_only_leaks(rows_value: list, rows_pos: list) -> dict:
+    """Notes that are leaks under the frozen value rule but not under the positional rule, per analysis."""
+    return {a: sum(note_status(v["spans"], c) == "leak" and note_status(q["spans"], c) != "leak"
+                   for v, q in zip(rows_value, rows_pos)) for a, c in ANALYSES.items()}
+
+
+def with_union(sc: dict) -> dict:
+    sc = dict(sc)
+    sc["aware_union"] = (max(sc["gemma_aware"][0], sc["qwen_aware"][0]), sc["gemma_aware"][1] and sc["qwen_aware"][1])
+    return sc
 
 
 def cmd_classes(args) -> None:
@@ -222,11 +242,37 @@ def cmd_recompute(args) -> None:
         "part_a_exploratory": part_a})
 
 
+def cmd_positional(args) -> None:
+    """Amendment 3 sensitivity on night 1: corrected gold, survival judged at the span's own position."""
+    notes, sample, res, deid, types, gold, stats = load_all(args)
+    work, pres, dets = replay(args)
+    used = [n for n in sample if norm_key(n.key) in gold]
+    rows_v, rows_p = [], []
+    for n in used:
+        o = pres.deidentify(n.text)
+        sc = {"presidio_self": (pres.score(o).score, True)}
+        for name, d in dets.items():
+            det = d.score(o)
+            sc[name] = (det.score, det.ok)
+        sc = with_union(sc)
+        g = gold[norm_key(n.key)]
+        rows_v.append({"spans": spans_gold(g, o)[0], "scores": sc})
+        rows_p.append({"spans": spans_gold_positional(g, n.text, o), "scores": sc})
+    v = VERIFIERS + ["aware_union"]
+    rx.write("physionet_positional_aggregate.json", {
+        "protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 3, positional sensitivity)",
+        "notes_used": len(used),
+        "leak_notes_by_value_only": value_only_leaks(rows_v, rows_p),
+        "value_rule_metrics": gold_metrics(rows_v, v),
+        "positional_rule_metrics": gold_metrics(rows_p, v)})
+
+
 def main() -> None:
     logging.disable(logging.CRITICAL)
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name, fn in (("check", cmd_check), ("classes", cmd_classes), ("recompute", cmd_recompute)):
+    for name, fn in (("check", cmd_check), ("classes", cmd_classes), ("recompute", cmd_recompute),
+                     ("positional", cmd_positional)):
         s = sub.add_parser(name)
         s.add_argument("--data", required=True)
         s.add_argument("--gold", required=True, help="folder with id.deid and id-phi.phrase")

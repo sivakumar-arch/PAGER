@@ -65,7 +65,8 @@ def runs():
             if r["policy"] == "ORACLE":
                 continue
             s = scenarios[r["scenario"]]
-            ex = ChainExecutor(reg, engine, resolver, get_policy(r["policy"]), detectors[r["detector"]])
+            ex = ChainExecutor(reg, engine, resolver, get_policy(r["policy"]), detectors[r["detector"]],
+                               fixed_inputs="replay")
             runtime = MockRuntime({i: st.get("mock_output") for i, st in enumerate(s["steps"], 1)}, deid)
             out.append((r, ex.run(plan_from_scenario(s), runtime)))
         return reg, out

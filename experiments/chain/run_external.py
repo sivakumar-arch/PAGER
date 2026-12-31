@@ -339,7 +339,7 @@ def cmd_gate_qwen(args) -> None:
     deid = RecordedDeidentifier(ROOT / "gate/results/cache/presidio.jsonl")
     out = {}
     for policy in ("PROP", "REDETECT", "SRC", "SRC-FC"):
-        ex = ChainExecutor(reg, engine, resolver, get_policy(policy), det)
+        ex = ChainExecutor(reg, engine, resolver, get_policy(policy), det, fixed_inputs="replay")
         rows = [(oracle[sid], ex.run(rb.plan_from_scenario(s), MockRuntime(
             {i: st.get("mock_output") for i, st in enumerate(s["steps"], 1)}, deid))) for sid, s in scen.items()]
         out[f"{policy}|qwen_gate"] = rb.metrics(reg, rows)

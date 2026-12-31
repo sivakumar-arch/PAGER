@@ -122,7 +122,7 @@ def main() -> None:
 
     out = {"spec": "experiments/chain/BASELINES.md", "systems": {}}
     for name, (policy, det, ver) in systems.items():
-        ex = ChainExecutor(reg, engine, resolver, get_policy(policy), det, ver)
+        ex = ChainExecutor(reg, engine, resolver, get_policy(policy), det, ver, fixed_inputs="replay")
         rows = []
         for sid, s in scenarios.items():
             runtime = MockRuntime({i: st.get("mock_output") for i, st in enumerate(s["steps"], 1)}, deid)

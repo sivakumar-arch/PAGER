@@ -100,3 +100,27 @@ def test_marker_aware_philter_verdict():
     assert not ra.masked_outside_markers(text, only_markers)
     assert ra.masked_outside_markers(text, "**** by ******** on ***********.")
     assert not ra.masked_outside_markers("BP 120/80", "BP 120/80")
+
+
+
+def test_single_identifier_variants():
+    text = "Dose for Anna Ole seen April 12, 2023 at Mercy Hospital, MRN 1234567?"
+    tags = [("NAME", "Anna Ole"), ("DATE", "April 12, 2023"), ("GEOGRAPHIC_LOCATION", "Mercy Hospital"),
+            ("MEDICAL_RECORD_NUMBER", "1234567")]
+    v, skipped = lib.single_identifier_variants(text, tags)
+    d = dict(v)
+    assert skipped == 0 and set(d) == {"NAME", "DATE", "GEOGRAPHIC_LOCATION", "MEDICAL_RECORD_NUMBER"}
+    assert d["NAME"] == "Dose for Anna Ole seen recently at the clinic, MRN their record number?"
+    assert d["DATE"] == "Dose for the patient seen April 12, 2023 at the clinic, MRN their record number?"
+    assert lib.single_identifier_variants("no tags", []) == ([], 0)
+    assert lib.single_identifier_variants("Anna", [("NAME", "Bob")]) == ([], 1)
+    one, s = lib.single_identifier_variants("Call 555-1212", [("PHONE_NUMBER", "555-1212")])
+    assert one == [("PHONE_NUMBER", "Call 555-1212")] and s == 0
+
+
+
+def test_zero_identifier_control():
+    text = "Dose for Anna Ole seen April 12, 2023?"
+    tags = [("NAME", "Anna Ole"), ("DATE", "April 12, 2023")]
+    assert lib.zero_identifier_variant(text, tags) == "Dose for the patient seen recently?"
+    assert lib.zero_identifier_variant(text, [("NAME", "Bob")]) is None

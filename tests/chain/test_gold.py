@@ -101,6 +101,18 @@ def test_gold_metrics_separation_and_end_to_end():
     assert m["separation"] == pytest.approx(0.8 - 0.3)
     assert m["end_to_end_leak"]["k"] == 2 and m["end_to_end_leak"]["n"] == 20
     assert m["working"] is False
+    assert m["inconclusive"] is True                 # 10 leak notes, 10 redacted notes: below MIN_N
+
+
+def test_union_rule_and_min_n():
+    rows = ([{"spans": [("patient", "name", True)], "scores": {"u": (1.0, True)}}] * 39
+            + [{"spans": [("patient", "name", True)], "scores": {"u": (0.0, True)}}] * 1
+            + [{"spans": [("patient", "name", False)], "scores": {"u": (0.0, True)}}] * 30
+            + [{"spans": [("patient", "name", False)], "scores": {"u": (1.0, True)}}] * 10)
+    m = rc.gold_metrics(rows, ["u"])["primary"]["verifiers"]["u"]["0.2"]
+    assert m["leak_blocked"]["k"] == 39 and m["redacted_released"]["k"] == 30
+    assert m["working"] is True and m["inconclusive"] is False
+    assert m["end_to_end_leak"]["k"] == 1 and m["end_to_end_leak"]["n"] == 80
 
 
 def test_replayed_classes_and_recompute(corpus, tmp_path, monkeypatch):
@@ -185,4 +197,45 @@ def test_e1_uses_gold_and_redacted_markers(corpus, tmp_path, monkeypatch):
     assert any("<REDACTED> <REDACTED>" in t for _, t in seen)          # LLM arms saw markers, not asterisks
     assert not any("****" in t for _, t in seen)
     assert set(out["metrics"]["philter_deid"]["primary"]["verifiers"]) == {
-        "presidio", "philter", "philter_aware", "gemma_gate", "gemma_aware", "qwen_aware"}
+        "presidio", "philter", "philter_aware", "gemma_gate", "gemma_aware", "qwen_aware", "aware_union"}
+    # two notes only: far below the minimum, so the Amendment 3 outcome must be inconclusive
+    assert out["replication_amendment3"]["outcome"] == "inconclusive"
+    assert out["aware_union_cost"]["calls_per_note"] == 2
+
+
+@pytest.mark.parametrize("orig,out,span,expected", [
+    ("seen 3-4 and RR 3-4", "seen <DATE_TIME> and RR 3-4", "3-4", False),   # value elsewhere, not in place
+    ("seen 3-4 and RR 3-4", "seen 3-4 and RR <X>", "3-4", True),
+    ("Pt Peter Stafford here", "Pt Peter <PERSON> here", "Peter Stafford", True),   # partial name kept
+    ("Pt Peter Stafford here", "Pt **** ******** here", "Peter Stafford", False),
+    ("PT SON SEEN BY DR SMITH TODAY", "PT <PERSON> SEEN BY DR <PERSON> TODAY", "SON", False),   # all capitals
+    ("PT SON SEEN BY DR SMITH TODAY", "PT <PERSON> SEEN BY DR <PERSON> TODAY", "SMITH", False),
+    ("PT SON SEEN BY DR SMITH TODAY", "PT SON SEEN BY DR <PERSON> TODAY", "SON", True),
+])
+def test_positional_survival(orig, out, span, expected):
+    s = orig.index(span)
+    assert gd.survives_at(s, s + len(span), orig, gd.retained_positions(orig, out)) is expected
+
+
+def test_positional_sensitivity_on_replay(corpus, tmp_path, monkeypatch):
+    d, g = corpus
+    work, results = tmp_path / "w", tmp_path / "r"
+    work.mkdir(), results.mkdir()
+    deid_out = {NOTE1: NOTE1.replace("John Smith", "<PERSON> <PERSON>"), NOTE2: NOTE2, NOTE3: NOTE3}
+    pres = types.SimpleNamespace(deidentify=lambda t: deid_out[t], score=lambda o: types.SimpleNamespace(score=0.0))
+    det = lambda s: types.SimpleNamespace(score=lambda o: types.SimpleNamespace(score=s, ok=True))  # noqa: E731
+    monkeypatch.setattr(rc, "replay", lambda a: (work, pres, {"gemma_gate": det(1.0), "gemma_aware": det(0.0),
+                                                             "qwen_aware": det(1.0)}))
+    monkeypatch.setattr(rc.rx, "RESULTS", results)
+    rc.cmd_positional(types.SimpleNamespace(data=str(d), gold=str(g), work=str(work)))
+    out = json.loads((results / "physionet_positional_aggregate.json").read_text())
+    assert out["leak_notes_by_value_only"]["primary"] == 0
+    u = out["positional_rule_metrics"]["primary"]["verifiers"]["aware_union"]["0.2"]
+    assert u["leak_blocked"]["k"] == 1                                  # qwen flags -> the union blocks
+
+
+def test_pass_probability():
+    ra = _load("run_amendment1")
+    assert ra.pass_prob(30) == pytest.approx(0.1837, abs=1e-4)
+    assert ra.pass_prob(60) == pytest.approx(0.1374, abs=1e-4)
+    assert ra.pass_prob(0) is None

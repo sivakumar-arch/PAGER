@@ -221,3 +221,48 @@ A verifier or combination that meets the criterion only on a subset or only here
 
 Removing the tool's false tags should lower the Presidio residue and raise the verifiers' block rates on leak notes (some "leaks" were numeric ranges the verifiers rightly ignored). No prediction is made about whether any verifier meets the criterion.
 
+### Amendment 3 (30 Dec 2026): pre-specified replication of the combined verifier rule in E1; positional survival; single-identifier queries (E8)
+
+**Status at commit (31 Dec 2026).** Seen: everything listed in Amendment 2, the corrected night-1 results including Part A (commit `1f44b63`), the night-2 aggregates, and the night-3 aggregates (E2, E3 and E5 to E7, commit `7439735`), which were opened and analysed before this amendment was committed. E8's design and stated expectation (3.6) were written on 30 Dec, before the E2 results were opened, and are unchanged except for the additions the review asked for (zero-identifier metrics, below); E2 uses the same queries as E8. Not yet run: E1 (Philter), the positional analysis (3.5) and E8. Before commit, the draft was reviewed by an AI assistant (Claude Fable 5.2) acting as a mock programme-committee member; its requested changes are incorporated. (Disclosure of generative AI use will follow ACM's policy, to be checked before submission.)
+
+**Why.** In the corrected night-1 analysis no single verifier met the criterion, but blocking when either marker-aware verifier flags did (Part A: 140 of 146 leak notes blocked, 0.959 [0.913, 0.981]; 176 of 260 redacted notes released, 0.677), in the primary analysis only; under the corpus's own definition (secondary) it reached 0.865. It was selected from the eleven combinations in Part A. Under Amendment 2 Section 2.6 the result is exploratory. This amendment fixes, before E1 runs, how it is tested again, and adds two checks the review asked for.
+
+**What E1 is, and is not.** E1 is a **pre-specified replication under a second de-identifier on the same 1,165 notes**, not a confirmatory test: the leak notes will differ (Philter leaves different residues), but the release half of the criterion is largely re-tested on notes the verifiers have already scored, and the corpus has no unseen notes with PHI (the 1,268 untagged notes hold six gold spans).
+
+#### 3.1 The rule (AWARE-UNION)
+
+Block a hop's input if the Gemma 4 31B verifier or the Qwen3.6 27B verifier, each with the marker-aware prompt (`prompts/phi_verifier_marker_aware.txt`) on the input defined in Amendment 2 Part B (`<REDACTED>` markers on Philter output), gives a score at or above tau; equivalently, the larger of the two scores is at or above tau. tau = 0.2 primary, 0.5 also reported. Settings as Section 5. Code: `aware_union` in `run_amendment1.py`.
+
+#### 3.2 Criterion and reporting
+
+- Unchanged: primary analysis (patient PHI, Amendment 2 classes), tau = 0.2, on Philter-de-identified output: leak_blocked >= 0.95 and redacted_released >= 0.50 (point estimates).
+- Reported with it in every case: counts, Wilson 95% intervals, the end-to-end leak rate (released leak notes / notes with patient PHI), the no-PHI release rate, and the same quantities in the secondary analysis (all PHI). A pass in the primary analysis only is stated as dependent on the narrower PHI definition.
+- Every single verifier in the E1 matrix is reported alongside AWARE-UNION; AWARE-UNION is also reported on Presidio output (the night-1 result, recomputed); its cost is two verifier calls per declassification (median latency of each).
+
+#### 3.3 Small sets
+
+If Philter leaves fewer than 30 leak notes, or fewer than 30 redacted notes, in the primary analysis, the outcome is **inconclusive**. Even at 30 the test is weak: a verifier whose true block rate is 90% blocks 29 or 30 of 30 leak notes with probability about 0.18, so a pass at small n is stated with that caveat.
+
+#### 3.4 Outcome wording, fixed now
+
+- Met: "the exploratory combined-verifier result replicated under a second de-identifier on the same notes (k of n leak notes blocked, rate [interval]; k of n redacted notes released); this is not an independent confirmation", followed by the probability that a verifier whose true block rate is 0.90 would pass at the observed number of leak notes (about 0.18 at 30, 0.14 at 60).
+- Not met: "the exploratory combined-verifier result did not replicate under a second de-identifier."
+- Inconclusive: "the replication could not be assessed: the second de-identifier left too few leak (or redacted) notes."
+
+If the frozen survival rule and the positional rule (3.5) give different outcomes, the outcome sentence follows the frozen rule and states the positional outcome in the same sentence. The conclusion of record for declassification is the corrected single-verifier result of Amendment 2 in every case; AWARE-UNION is reported as a replicated, not replicated or untested exploratory finding.
+
+#### 3.5 Positional survival (pre-specified sensitivity analysis; night 1 and E1)
+
+The frozen residual rule (Section 2.5) looks for the gold value anywhere in the output. A masked date such as "3-4" would count as surviving if the same string appears elsewhere in the note, for example as a range. Since gold offsets are known, survival is also judged at the span's own position. Philter output keeps the note's length, so positions are compared directly. Presidio output is aligned character by character (`difflib`, no junk heuristic) after each `<ENTITY>` placeholder is replaced by a single character that cannot occur in the notes; otherwise letters inside a placeholder could be matched to a short gold token in an all-capitals note (for example the surname "SON" inside `<PERSON>`; a test covers this case). Then a gold span survives at its position if every alphanumeric character of the span is kept in place, or some whole token of two or more alphanumeric characters is (code: `gold_data.survives_at`). Partial masking is therefore treated as follows: a two-token name with one token masked and the other kept survives; a span reduced to single characters (an initial, or the digits of "3-4" kept with the separator masked but no whole multi-character token) survives only if every alphanumeric character is kept. The frozen rule stays primary. Reported: the number of leak notes that are leaks by value only (frozen rule leak, positional rule not), and every metric above under the positional rule, for night 1 (`run_correction.py positional`) and E1.
+
+#### 3.6 E8: single-identifier queries (ASQ-PHI)
+
+Most ASQ-PHI PHI queries carry several identifier types, so a whole-query miss measures detection of any one of several identifiers. E8 measures the harder case.
+
+- Variants: for each PHI query and each identifier type it contains, keep every value of that type and replace every other tagged value by a fixed neutral filler for its type: NAME "the patient", DATE "recently", GEOGRAPHIC_LOCATION "the clinic", PHONE_NUMBER and FAX_NUMBER "the clinic line", EMAIL_ADDRESS "their email", every other type "their record number". A type is skipped (and counted) if a tagged value is not found verbatim, overlaps a kept value, or a kept value is lost (code: `amendment1_lib.single_identifier_variants`).
+- Zero-identifier control: for each PHI query with at least one variant, the version with every tagged value replaced by its filler. Without it, a low miss rate on single-identifier variants could reflect the query's wording rather than the identifier.
+- Detectors, thresholds and settings as Section 3 (rule, Presidio, Gemma and Qwen with the gate prompt).
+- Before the run, a count-only dry run (`asq-single --count-only`: variants per kept type, skipped types, controls; no model calls) is executed and its counts reported.
+- Metrics: miss rate on the variants, overall and by kept type, with Wilson intervals (the unconditional rate, the one the guarantee needs); the miss rate among headline variants whose zero-identifier control was not flagged (the estimate that isolates the identifier); among headline variants that were flagged, the share whose control was not flagged; and the flag rate on the zero-identifier controls, reported as a false-positive rate. The headline rate excludes GEOGRAPHIC_LOCATION variants (ASQ-PHI tags hospital names there, which our definition does not count as PHI); the all-types rate is also reported. The distribution of identifier types per PHI query is reported. False positives: those of Section 3 on the 219 hard negatives, and the zero-identifier controls, which are identifier-free, patient-specific queries and so more realistic negatives.
+- Caveats recorded in advance: ASQ-PHI's NAME tags may not separate patient from clinician names, so a NAME variant may keep only a clinician's name, whose miss is not a miss under our PHI definition (the same issue as hospital names under GEOGRAPHIC_LOCATION). Under the positional rule a date reduced to its year counts as surviving although a year alone is not an identifier; this is conservative and expected to be rare.
+- No success threshold; expectation stated now: miss rates rise above the whole-query rates, most for dates and numeric identifiers.

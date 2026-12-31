@@ -97,12 +97,13 @@ def gate_set() -> dict:
         engine = ChainPolicyEngine([str(ROOT / "policies/chain")])
         if mode == "warm":                                   # fill the decision cache first
             ex = ChainExecutor(reg, engine, ChainConfig().build_resolver(), get_policy("SRC-FC"),
-                               RecordedDetector(cache / "llm.jsonl", "llm", think=False))
+                               RecordedDetector(cache / "llm.jsonl", "llm", think=False), fixed_inputs="replay")
             for s in scen:
                 ex.run(rb.plan_from_scenario(s), MockRuntime({}, deid))
         calls_before = engine.opa_calls
         timed, det = TimedEngine(engine), TimedDetector(RecordedDetector(cache / "llm.jsonl", "llm", think=False))
-        ex = ChainExecutor(reg, timed, ChainConfig().build_resolver(), get_policy("SRC-FC"), det)
+        ex = ChainExecutor(reg, timed, ChainConfig().build_resolver(), get_policy("SRC-FC"), det,
+                           fixed_inputs="replay")
         hop_times, chains = [], []
         for s in scen:
             t = time.perf_counter()
