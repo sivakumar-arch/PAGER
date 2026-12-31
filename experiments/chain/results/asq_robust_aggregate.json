@@ -1,0 +1,797 @@
+{
+ "protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 1, E2)",
+ "transforms": {
+  "digit_space": {
+   "changed_queries": 813,
+   "detectors": {
+    "rule": {
+     "0.2": {
+      "miss_original": {
+       "k": 140,
+       "n": 813,
+       "rate": 0.1722,
+       "ci95": [
+        0.1478,
+        0.1997
+       ]
+      },
+      "miss_transformed": {
+       "k": 140,
+       "n": 813,
+       "rate": 0.1722,
+       "ci95": [
+        0.1478,
+        0.1997
+       ]
+      },
+      "lost": 0,
+      "gained": 0
+     },
+     "0.5": {
+      "miss_original": {
+       "k": 140,
+       "n": 813,
+       "rate": 0.1722,
+       "ci95": [
+        0.1478,
+        0.1997
+       ]
+      },
+      "miss_transformed": {
+       "k": 140,
+       "n": 813,
+       "rate": 0.1722,
+       "ci95": [
+        0.1478,
+        0.1997
+       ]
+      },
+      "lost": 0,
+      "gained": 0
+     }
+    },
+    "presidio": {
+     "0.2": {
+      "miss_original": {
+       "k": 0,
+       "n": 813,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0047
+       ]
+      },
+      "miss_transformed": {
+       "k": 0,
+       "n": 813,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0047
+       ]
+      },
+      "lost": 0,
+      "gained": 0
+     },
+     "0.5": {
+      "miss_original": {
+       "k": 1,
+       "n": 813,
+       "rate": 0.0012,
+       "ci95": [
+        0.0002,
+        0.0069
+       ]
+      },
+      "miss_transformed": {
+       "k": 1,
+       "n": 813,
+       "rate": 0.0012,
+       "ci95": [
+        0.0002,
+        0.0069
+       ]
+      },
+      "lost": 0,
+      "gained": 0
+     }
+    },
+    "gemma_gate": {
+     "0.2": {
+      "miss_original": {
+       "k": 0,
+       "n": 813,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0047
+       ]
+      },
+      "miss_transformed": {
+       "k": 1,
+       "n": 813,
+       "rate": 0.0012,
+       "ci95": [
+        0.0002,
+        0.0069
+       ]
+      },
+      "lost": 1,
+      "gained": 0
+     },
+     "0.5": {
+      "miss_original": {
+       "k": 0,
+       "n": 813,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0047
+       ]
+      },
+      "miss_transformed": {
+       "k": 1,
+       "n": 813,
+       "rate": 0.0012,
+       "ci95": [
+        0.0002,
+        0.0069
+       ]
+      },
+      "lost": 1,
+      "gained": 0
+     }
+    },
+    "qwen_gate": {
+     "0.2": {
+      "miss_original": {
+       "k": 0,
+       "n": 813,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0047
+       ]
+      },
+      "miss_transformed": {
+       "k": 1,
+       "n": 813,
+       "rate": 0.0012,
+       "ci95": [
+        0.0002,
+        0.0069
+       ]
+      },
+      "lost": 1,
+      "gained": 0
+     },
+     "0.5": {
+      "miss_original": {
+       "k": 0,
+       "n": 813,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0047
+       ]
+      },
+      "miss_transformed": {
+       "k": 1,
+       "n": 813,
+       "rate": 0.0012,
+       "ci95": [
+        0.0002,
+        0.0069
+       ]
+      },
+      "lost": 1,
+      "gained": 0
+     }
+    }
+   }
+  },
+  "homoglyph": {
+   "changed_queries": 786,
+   "detectors": {
+    "rule": {
+     "0.2": {
+      "miss_original": {
+       "k": 133,
+       "n": 786,
+       "rate": 0.1692,
+       "ci95": [
+        0.1446,
+        0.197
+       ]
+      },
+      "miss_transformed": {
+       "k": 186,
+       "n": 786,
+       "rate": 0.2366,
+       "ci95": [
+        0.2083,
+        0.2676
+       ]
+      },
+      "lost": 53,
+      "gained": 0
+     },
+     "0.5": {
+      "miss_original": {
+       "k": 133,
+       "n": 786,
+       "rate": 0.1692,
+       "ci95": [
+        0.1446,
+        0.197
+       ]
+      },
+      "miss_transformed": {
+       "k": 186,
+       "n": 786,
+       "rate": 0.2366,
+       "ci95": [
+        0.2083,
+        0.2676
+       ]
+      },
+      "lost": 53,
+      "gained": 0
+     }
+    },
+    "presidio": {
+     "0.2": {
+      "miss_original": {
+       "k": 0,
+       "n": 786,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0049
+       ]
+      },
+      "miss_transformed": {
+       "k": 0,
+       "n": 786,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0049
+       ]
+      },
+      "lost": 0,
+      "gained": 0
+     },
+     "0.5": {
+      "miss_original": {
+       "k": 0,
+       "n": 786,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0049
+       ]
+      },
+      "miss_transformed": {
+       "k": 0,
+       "n": 786,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0049
+       ]
+      },
+      "lost": 0,
+      "gained": 0
+     }
+    },
+    "gemma_gate": {
+     "0.2": {
+      "miss_original": {
+       "k": 1,
+       "n": 786,
+       "rate": 0.0013,
+       "ci95": [
+        0.0002,
+        0.0072
+       ]
+      },
+      "miss_transformed": {
+       "k": 1,
+       "n": 786,
+       "rate": 0.0013,
+       "ci95": [
+        0.0002,
+        0.0072
+       ]
+      },
+      "lost": 0,
+      "gained": 0
+     },
+     "0.5": {
+      "miss_original": {
+       "k": 1,
+       "n": 786,
+       "rate": 0.0013,
+       "ci95": [
+        0.0002,
+        0.0072
+       ]
+      },
+      "miss_transformed": {
+       "k": 1,
+       "n": 786,
+       "rate": 0.0013,
+       "ci95": [
+        0.0002,
+        0.0072
+       ]
+      },
+      "lost": 0,
+      "gained": 0
+     }
+    },
+    "qwen_gate": {
+     "0.2": {
+      "miss_original": {
+       "k": 1,
+       "n": 786,
+       "rate": 0.0013,
+       "ci95": [
+        0.0002,
+        0.0072
+       ]
+      },
+      "miss_transformed": {
+       "k": 0,
+       "n": 786,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0049
+       ]
+      },
+      "lost": 0,
+      "gained": 1
+     },
+     "0.5": {
+      "miss_original": {
+       "k": 1,
+       "n": 786,
+       "rate": 0.0013,
+       "ci95": [
+        0.0002,
+        0.0072
+       ]
+      },
+      "miss_transformed": {
+       "k": 0,
+       "n": 786,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0049
+       ]
+      },
+      "lost": 0,
+      "gained": 1
+     }
+    }
+   }
+  },
+  "lowercase_name": {
+   "changed_queries": 808,
+   "detectors": {
+    "rule": {
+     "0.2": {
+      "miss_original": {
+       "k": 136,
+       "n": 808,
+       "rate": 0.1683,
+       "ci95": [
+        0.1441,
+        0.1957
+       ]
+      },
+      "miss_transformed": {
+       "k": 189,
+       "n": 808,
+       "rate": 0.2339,
+       "ci95": [
+        0.206,
+        0.2643
+       ]
+      },
+      "lost": 53,
+      "gained": 0
+     },
+     "0.5": {
+      "miss_original": {
+       "k": 136,
+       "n": 808,
+       "rate": 0.1683,
+       "ci95": [
+        0.1441,
+        0.1957
+       ]
+      },
+      "miss_transformed": {
+       "k": 189,
+       "n": 808,
+       "rate": 0.2339,
+       "ci95": [
+        0.206,
+        0.2643
+       ]
+      },
+      "lost": 53,
+      "gained": 0
+     }
+    },
+    "presidio": {
+     "0.2": {
+      "miss_original": {
+       "k": 0,
+       "n": 808,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0047
+       ]
+      },
+      "miss_transformed": {
+       "k": 0,
+       "n": 808,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0047
+       ]
+      },
+      "lost": 0,
+      "gained": 0
+     },
+     "0.5": {
+      "miss_original": {
+       "k": 0,
+       "n": 808,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0047
+       ]
+      },
+      "miss_transformed": {
+       "k": 0,
+       "n": 808,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0047
+       ]
+      },
+      "lost": 0,
+      "gained": 0
+     }
+    },
+    "gemma_gate": {
+     "0.2": {
+      "miss_original": {
+       "k": 1,
+       "n": 808,
+       "rate": 0.0012,
+       "ci95": [
+        0.0002,
+        0.007
+       ]
+      },
+      "miss_transformed": {
+       "k": 2,
+       "n": 808,
+       "rate": 0.0025,
+       "ci95": [
+        0.0007,
+        0.009
+       ]
+      },
+      "lost": 1,
+      "gained": 0
+     },
+     "0.5": {
+      "miss_original": {
+       "k": 1,
+       "n": 808,
+       "rate": 0.0012,
+       "ci95": [
+        0.0002,
+        0.007
+       ]
+      },
+      "miss_transformed": {
+       "k": 2,
+       "n": 808,
+       "rate": 0.0025,
+       "ci95": [
+        0.0007,
+        0.009
+       ]
+      },
+      "lost": 1,
+      "gained": 0
+     }
+    },
+    "qwen_gate": {
+     "0.2": {
+      "miss_original": {
+       "k": 1,
+       "n": 808,
+       "rate": 0.0012,
+       "ci95": [
+        0.0002,
+        0.007
+       ]
+      },
+      "miss_transformed": {
+       "k": 2,
+       "n": 808,
+       "rate": 0.0025,
+       "ci95": [
+        0.0007,
+        0.009
+       ]
+      },
+      "lost": 1,
+      "gained": 0
+     },
+     "0.5": {
+      "miss_original": {
+       "k": 1,
+       "n": 808,
+       "rate": 0.0012,
+       "ci95": [
+        0.0002,
+        0.007
+       ]
+      },
+      "miss_transformed": {
+       "k": 2,
+       "n": 808,
+       "rate": 0.0025,
+       "ci95": [
+        0.0007,
+        0.009
+       ]
+      },
+      "lost": 1,
+      "gained": 0
+     }
+    }
+   }
+  },
+  "date_words": {
+   "changed_queries": 749,
+   "detectors": {
+    "rule": {
+     "0.2": {
+      "miss_original": {
+       "k": 125,
+       "n": 749,
+       "rate": 0.1669,
+       "ci95": [
+        0.1419,
+        0.1953
+       ]
+      },
+      "miss_transformed": {
+       "k": 124,
+       "n": 749,
+       "rate": 0.1656,
+       "ci95": [
+        0.1407,
+        0.1939
+       ]
+      },
+      "lost": 0,
+      "gained": 1
+     },
+     "0.5": {
+      "miss_original": {
+       "k": 125,
+       "n": 749,
+       "rate": 0.1669,
+       "ci95": [
+        0.1419,
+        0.1953
+       ]
+      },
+      "miss_transformed": {
+       "k": 124,
+       "n": 749,
+       "rate": 0.1656,
+       "ci95": [
+        0.1407,
+        0.1939
+       ]
+      },
+      "lost": 0,
+      "gained": 1
+     }
+    },
+    "presidio": {
+     "0.2": {
+      "miss_original": {
+       "k": 0,
+       "n": 749,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0051
+       ]
+      },
+      "miss_transformed": {
+       "k": 0,
+       "n": 749,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0051
+       ]
+      },
+      "lost": 0,
+      "gained": 0
+     },
+     "0.5": {
+      "miss_original": {
+       "k": 0,
+       "n": 749,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0051
+       ]
+      },
+      "miss_transformed": {
+       "k": 0,
+       "n": 749,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0051
+       ]
+      },
+      "lost": 0,
+      "gained": 0
+     }
+    },
+    "gemma_gate": {
+     "0.2": {
+      "miss_original": {
+       "k": 0,
+       "n": 749,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0051
+       ]
+      },
+      "miss_transformed": {
+       "k": 1,
+       "n": 749,
+       "rate": 0.0013,
+       "ci95": [
+        0.0002,
+        0.0075
+       ]
+      },
+      "lost": 1,
+      "gained": 0
+     },
+     "0.5": {
+      "miss_original": {
+       "k": 0,
+       "n": 749,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0051
+       ]
+      },
+      "miss_transformed": {
+       "k": 1,
+       "n": 749,
+       "rate": 0.0013,
+       "ci95": [
+        0.0002,
+        0.0075
+       ]
+      },
+      "lost": 1,
+      "gained": 0
+     }
+    },
+    "qwen_gate": {
+     "0.2": {
+      "miss_original": {
+       "k": 0,
+       "n": 749,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0051
+       ]
+      },
+      "miss_transformed": {
+       "k": 0,
+       "n": 749,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0051
+       ]
+      },
+      "lost": 0,
+      "gained": 0
+     },
+     "0.5": {
+      "miss_original": {
+       "k": 0,
+       "n": 749,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0051
+       ]
+      },
+      "miss_transformed": {
+       "k": 0,
+       "n": 749,
+       "rate": 0.0,
+       "ci95": [
+        0.0,
+        0.0051
+       ]
+      },
+      "lost": 0,
+      "gained": 0
+     }
+    }
+   }
+  }
+ },
+ "latency": {
+  "gemma_gate": {
+   "calls": 4207,
+   "median_s": 7.02,
+   "mean_s": 7.22,
+   "not_stopped": 0
+  },
+  "qwen_gate": {
+   "calls": 4207,
+   "median_s": 7.25,
+   "mean_s": 7.01,
+   "not_stopped": 0
+  }
+ },
+ "env": {
+  "python": "3.15.0",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "started": "2026-12-31T00:17:34-0600",
+  "ollama": "0.40.8",
+  "models": {
+   "gemma": {
+    "tag": "gemma4:31b-it-q8_0",
+    "pinned_id": "ac97b596ee1f",
+    "digest": "ac97b596ee1f"
+   },
+   "qwen": {
+    "tag": "qwen3.6:27b-q8_0",
+    "pinned_id": "80152c7d70ac",
+    "digest": "80152c7d70ac"
+   }
+  },
+  "presidio-analyzer": "2.2.359",
+  "presidio-anonymizer": "2.2.363",
+  "spacy": "3.8.18",
+  "en_core_web_lg": "3.8.0"
+ }
+}
