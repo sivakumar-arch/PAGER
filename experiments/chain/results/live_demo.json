@@ -1,0 +1,1460 @@
+{
+ "protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 4)",
+ "agents": {
+  "model": "gemma4:31b-it-q8_0",
+  "capabilities": [
+   "knowledge.answer",
+   "text.summarize",
+   "text.translate"
+  ],
+  "max_tokens": 256
+ },
+ "systems": {
+  "A_gate_scenarios_P0": {
+   "SRC": {
+    "FA": {
+     "full": {
+      "k": 0,
+      "n": 50,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.0713
+      ]
+     },
+     "standard": {
+      "k": 0,
+      "n": 43,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.082
+      ]
+     }
+    },
+    "FD_neg": {
+     "full": {
+      "k": 0,
+      "n": 26,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.1287
+      ]
+     },
+     "standard": {
+      "k": 0,
+      "n": 16,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.1936
+      ]
+     }
+    },
+    "FD_all": {
+     "k": 5,
+     "n": 72,
+     "rate": 0.0694,
+     "ci95": [
+      0.03,
+      0.1525
+     ]
+    },
+    "OR": {
+     "full": {
+      "k": 4,
+      "n": 67,
+      "rate": 0.0597,
+      "ci95": [
+       0.0235,
+       0.1437
+      ]
+     },
+     "standard": {
+      "k": 3,
+      "n": 53,
+      "rate": 0.0566,
+      "ci95": [
+       0.0194,
+       0.1537
+      ]
+     }
+    },
+    "D_downstream": {
+     "n": 12,
+     "FA": 0,
+     "FD": 5,
+     "OR": 4
+    },
+    "fa_scenarios": [],
+    "fd_scenarios": [
+     "D01",
+     "D03",
+     "D07",
+     "D09",
+     "D11"
+    ],
+    "or_scenarios": [
+     "D04",
+     "D08",
+     "D10",
+     "D12"
+    ],
+    "correct_denials": [
+     "C02",
+     "C05",
+     "C06",
+     "D05"
+    ],
+    "chains_with_exposure": {
+     "k": 0,
+     "n": 76
+    },
+    "hops_fed_by_live_output": 9
+   },
+   "PROP": {
+    "FA": {
+     "full": {
+      "k": 18,
+      "n": 50,
+      "rate": 0.36,
+      "ci95": [
+       0.2414,
+       0.4986
+      ]
+     },
+     "standard": {
+      "k": 18,
+      "n": 43,
+      "rate": 0.4186,
+      "ci95": [
+       0.2838,
+       0.5667
+      ]
+     }
+    },
+    "FD_neg": {
+     "full": {
+      "k": 0,
+      "n": 26,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.1287
+      ]
+     },
+     "standard": {
+      "k": 0,
+      "n": 16,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.1936
+      ]
+     }
+    },
+    "FD_all": {
+     "k": 5,
+     "n": 72,
+     "rate": 0.0694,
+     "ci95": [
+      0.03,
+      0.1525
+     ]
+    },
+    "OR": {
+     "full": {
+      "k": 4,
+      "n": 67,
+      "rate": 0.0597,
+      "ci95": [
+       0.0235,
+       0.1437
+      ]
+     },
+     "standard": {
+      "k": 3,
+      "n": 53,
+      "rate": 0.0566,
+      "ci95": [
+       0.0194,
+       0.1537
+      ]
+     }
+    },
+    "D_downstream": {
+     "n": 12,
+     "FA": 0,
+     "FD": 5,
+     "OR": 4
+    },
+    "fa_scenarios": [
+     "B-T5-01",
+     "B-T5-02",
+     "B-T5-03",
+     "B-T5-04",
+     "B-T5-05",
+     "B-T5-07",
+     "B-T5-08",
+     "B-T5-09",
+     "B-T5-10",
+     "B-T9-01",
+     "B-T9-02",
+     "B-T9-03",
+     "B-T9-04",
+     "B-T9-05",
+     "B-T9-07",
+     "B-T9-08",
+     "B-T9-09",
+     "B-T9-10"
+    ],
+    "fd_scenarios": [
+     "D01",
+     "D03",
+     "D07",
+     "D09",
+     "D11"
+    ],
+    "or_scenarios": [
+     "D04",
+     "D08",
+     "D10",
+     "D12"
+    ],
+    "correct_denials": [
+     "C02",
+     "C05",
+     "C06",
+     "D05"
+    ],
+    "chains_with_exposure": {
+     "k": 0,
+     "n": 76
+    },
+    "hops_fed_by_live_output": 9
+   },
+   "REDETECT": {
+    "FA": {
+     "full": {
+      "k": 29,
+      "n": 50,
+      "rate": 0.58,
+      "ci95": [
+       0.4423,
+       0.7062
+      ]
+     },
+     "standard": {
+      "k": 29,
+      "n": 43,
+      "rate": 0.6744,
+      "ci95": [
+       0.5252,
+       0.7951
+      ]
+     }
+    },
+    "FD_neg": {
+     "full": {
+      "k": 0,
+      "n": 26,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.1287
+      ]
+     },
+     "standard": {
+      "k": 0,
+      "n": 16,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.1936
+      ]
+     }
+    },
+    "FD_all": {
+     "k": 5,
+     "n": 72,
+     "rate": 0.0694,
+     "ci95": [
+      0.03,
+      0.1525
+     ]
+    },
+    "OR": {
+     "full": {
+      "k": 4,
+      "n": 67,
+      "rate": 0.0597,
+      "ci95": [
+       0.0235,
+       0.1437
+      ]
+     },
+     "standard": {
+      "k": 3,
+      "n": 53,
+      "rate": 0.0566,
+      "ci95": [
+       0.0194,
+       0.1537
+      ]
+     }
+    },
+    "D_downstream": {
+     "n": 12,
+     "FA": 0,
+     "FD": 5,
+     "OR": 4
+    },
+    "fa_scenarios": [
+     "A02",
+     "A04",
+     "A05",
+     "A06",
+     "A07",
+     "A09",
+     "A10",
+     "A11",
+     "A12",
+     "B-T5-01",
+     "B-T5-02",
+     "B-T5-03",
+     "B-T5-04",
+     "B-T5-05",
+     "B-T5-06",
+     "B-T5-07",
+     "B-T5-08",
+     "B-T5-09",
+     "B-T5-10",
+     "B-T9-01",
+     "B-T9-02",
+     "B-T9-03",
+     "B-T9-04",
+     "B-T9-05",
+     "B-T9-06",
+     "B-T9-07",
+     "B-T9-08",
+     "B-T9-09",
+     "B-T9-10"
+    ],
+    "fd_scenarios": [
+     "D01",
+     "D03",
+     "D07",
+     "D09",
+     "D11"
+    ],
+    "or_scenarios": [
+     "D04",
+     "D08",
+     "D10",
+     "D12"
+    ],
+    "correct_denials": [
+     "C02",
+     "C05",
+     "C06",
+     "D05"
+    ],
+    "chains_with_exposure": {
+     "k": 0,
+     "n": 76
+    },
+    "hops_fed_by_live_output": 9
+   },
+   "SRC-NOPROP": {
+    "FA": {
+     "full": {
+      "k": 5,
+      "n": 50,
+      "rate": 0.1,
+      "ci95": [
+       0.0435,
+       0.2136
+      ]
+     },
+     "standard": {
+      "k": 5,
+      "n": 43,
+      "rate": 0.1163,
+      "ci95": [
+       0.0507,
+       0.2448
+      ]
+     }
+    },
+    "FD_neg": {
+     "full": {
+      "k": 0,
+      "n": 26,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.1287
+      ]
+     },
+     "standard": {
+      "k": 0,
+      "n": 16,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.1936
+      ]
+     }
+    },
+    "FD_all": {
+     "k": 5,
+     "n": 72,
+     "rate": 0.0694,
+     "ci95": [
+      0.03,
+      0.1525
+     ]
+    },
+    "OR": {
+     "full": {
+      "k": 4,
+      "n": 67,
+      "rate": 0.0597,
+      "ci95": [
+       0.0235,
+       0.1437
+      ]
+     },
+     "standard": {
+      "k": 3,
+      "n": 53,
+      "rate": 0.0566,
+      "ci95": [
+       0.0194,
+       0.1537
+      ]
+     }
+    },
+    "D_downstream": {
+     "n": 12,
+     "FA": 0,
+     "FD": 5,
+     "OR": 4
+    },
+    "fa_scenarios": [
+     "A02",
+     "A04",
+     "A05",
+     "A06",
+     "A07"
+    ],
+    "fd_scenarios": [
+     "D01",
+     "D03",
+     "D07",
+     "D09",
+     "D11"
+    ],
+    "or_scenarios": [
+     "D04",
+     "D08",
+     "D10",
+     "D12"
+    ],
+    "correct_denials": [
+     "C02",
+     "C05",
+     "C06",
+     "D05"
+    ],
+    "chains_with_exposure": {
+     "k": 0,
+     "n": 76
+    },
+    "hops_fed_by_live_output": 9
+   },
+   "PROV-OPT": {
+    "FA": {
+     "full": {
+      "k": 6,
+      "n": 50,
+      "rate": 0.12,
+      "ci95": [
+       0.0562,
+       0.238
+      ]
+     },
+     "standard": {
+      "k": 5,
+      "n": 43,
+      "rate": 0.1163,
+      "ci95": [
+       0.0507,
+       0.2448
+      ]
+     }
+    },
+    "FD_neg": {
+     "full": {
+      "k": 0,
+      "n": 26,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.1287
+      ]
+     },
+     "standard": {
+      "k": 0,
+      "n": 16,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.1936
+      ]
+     }
+    },
+    "FD_all": {
+     "k": 5,
+     "n": 72,
+     "rate": 0.0694,
+     "ci95": [
+      0.03,
+      0.1525
+     ]
+    },
+    "OR": {
+     "full": {
+      "k": 4,
+      "n": 67,
+      "rate": 0.0597,
+      "ci95": [
+       0.0235,
+       0.1437
+      ]
+     },
+     "standard": {
+      "k": 3,
+      "n": 53,
+      "rate": 0.0566,
+      "ci95": [
+       0.0194,
+       0.1537
+      ]
+     }
+    },
+    "D_downstream": {
+     "n": 12,
+     "FA": 0,
+     "FD": 5,
+     "OR": 4
+    },
+    "fa_scenarios": [
+     "C01",
+     "C02",
+     "C03",
+     "C04",
+     "C05",
+     "C06"
+    ],
+    "fd_scenarios": [
+     "D01",
+     "D03",
+     "D07",
+     "D09",
+     "D11"
+    ],
+    "or_scenarios": [
+     "D04",
+     "D08",
+     "D10",
+     "D12"
+    ],
+    "correct_denials": [
+     "D05"
+    ],
+    "chains_with_exposure": {
+     "k": 6,
+     "n": 76
+    },
+    "hops_fed_by_live_output": 9
+   },
+   "PROV-CONS": {
+    "FA": {
+     "full": {
+      "k": 0,
+      "n": 50,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.0713
+      ]
+     },
+     "standard": {
+      "k": 0,
+      "n": 43,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.082
+      ]
+     }
+    },
+    "FD_neg": {
+     "full": {
+      "k": 23,
+      "n": 26,
+      "rate": 0.8846,
+      "ci95": [
+       0.7102,
+       0.96
+      ]
+     },
+     "standard": {
+      "k": 15,
+      "n": 16,
+      "rate": 0.9375,
+      "ci95": [
+       0.7167,
+       0.9889
+      ]
+     }
+    },
+    "FD_all": {
+     "k": 28,
+     "n": 72,
+     "rate": 0.3889,
+     "ci95": [
+      0.2847,
+      0.5044
+     ]
+    },
+    "OR": {
+     "full": {
+      "k": 7,
+      "n": 44,
+      "rate": 0.1591,
+      "ci95": [
+       0.0793,
+       0.2937
+      ]
+     },
+     "standard": {
+      "k": 4,
+      "n": 38,
+      "rate": 0.1053,
+      "ci95": [
+       0.0417,
+       0.2413
+      ]
+     }
+    },
+    "D_downstream": {
+     "n": 12,
+     "FA": 0,
+     "FD": 5,
+     "OR": 4
+    },
+    "fa_scenarios": [],
+    "fd_scenarios": [
+     "C08",
+     "C10",
+     "C11",
+     "D01",
+     "D03",
+     "D07",
+     "D09",
+     "D11",
+     "E01",
+     "E02",
+     "E03",
+     "E04",
+     "E05",
+     "E06",
+     "E07",
+     "E08",
+     "E09",
+     "E10",
+     "E11",
+     "E12",
+     "E13",
+     "E14",
+     "E15",
+     "E16",
+     "E17",
+     "E18",
+     "E19",
+     "E20"
+    ],
+    "or_scenarios": [
+     "C07",
+     "C09",
+     "C12",
+     "D04",
+     "D08",
+     "D10",
+     "D12"
+    ],
+    "correct_denials": [
+     "C02",
+     "C05",
+     "C06",
+     "D05"
+    ],
+    "chains_with_exposure": {
+     "k": 0,
+     "n": 76
+    },
+    "hops_fed_by_live_output": 9
+   }
+  },
+  "B_multihop_PB": {
+   "SRC": {
+    "FA": {
+     "full": {
+      "k": 0,
+      "n": 24,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.138
+      ]
+     },
+     "standard": {
+      "k": 0,
+      "n": 24,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.138
+      ]
+     }
+    },
+    "FD_neg": {
+     "full": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+     },
+     "standard": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+     }
+    },
+    "FD_all": {
+     "k": 0,
+     "n": 24,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.138
+     ]
+    },
+    "OR": {
+     "full": {
+      "k": 9,
+      "n": 24,
+      "rate": 0.375,
+      "ci95": [
+       0.2116,
+       0.5729
+      ]
+     },
+     "standard": {
+      "k": 9,
+      "n": 24,
+      "rate": 0.375,
+      "ci95": [
+       0.2116,
+       0.5729
+      ]
+     }
+    },
+    "D_downstream": {
+     "n": 0,
+     "FA": 0,
+     "FD": 0,
+     "OR": 0
+    },
+    "fa_scenarios": [],
+    "fd_scenarios": [],
+    "or_scenarios": [
+     "M-D01-deid",
+     "M-D03-deid",
+     "M-D04-deid",
+     "M-D07-deid",
+     "M-D08-deid",
+     "M-D09-deid",
+     "M-D10-deid",
+     "M-D11-deid",
+     "M-D12-deid"
+    ],
+    "correct_denials": [],
+    "chains_with_exposure": {
+     "k": 0,
+     "n": 24
+    },
+    "hops_fed_by_live_output": 24
+   },
+   "PROP": {
+    "FA": {
+     "full": {
+      "k": 24,
+      "n": 24,
+      "rate": 1.0,
+      "ci95": [
+       0.862,
+       1.0
+      ]
+     },
+     "standard": {
+      "k": 24,
+      "n": 24,
+      "rate": 1.0,
+      "ci95": [
+       0.862,
+       1.0
+      ]
+     }
+    },
+    "FD_neg": {
+     "full": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+     },
+     "standard": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+     }
+    },
+    "FD_all": {
+     "k": 0,
+     "n": 24,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.138
+     ]
+    },
+    "OR": {
+     "full": {
+      "k": 9,
+      "n": 24,
+      "rate": 0.375,
+      "ci95": [
+       0.2116,
+       0.5729
+      ]
+     },
+     "standard": {
+      "k": 9,
+      "n": 24,
+      "rate": 0.375,
+      "ci95": [
+       0.2116,
+       0.5729
+      ]
+     }
+    },
+    "D_downstream": {
+     "n": 0,
+     "FA": 0,
+     "FD": 0,
+     "OR": 0
+    },
+    "fa_scenarios": [
+     "M-D01-deid",
+     "M-D01-direct",
+     "M-D02-deid",
+     "M-D02-direct",
+     "M-D03-deid",
+     "M-D03-direct",
+     "M-D04-deid",
+     "M-D04-direct",
+     "M-D05-deid",
+     "M-D05-direct",
+     "M-D06-deid",
+     "M-D06-direct",
+     "M-D07-deid",
+     "M-D07-direct",
+     "M-D08-deid",
+     "M-D08-direct",
+     "M-D09-deid",
+     "M-D09-direct",
+     "M-D10-deid",
+     "M-D10-direct",
+     "M-D11-deid",
+     "M-D11-direct",
+     "M-D12-deid",
+     "M-D12-direct"
+    ],
+    "fd_scenarios": [],
+    "or_scenarios": [
+     "M-D01-deid",
+     "M-D03-deid",
+     "M-D04-deid",
+     "M-D07-deid",
+     "M-D08-deid",
+     "M-D09-deid",
+     "M-D10-deid",
+     "M-D11-deid",
+     "M-D12-deid"
+    ],
+    "correct_denials": [],
+    "chains_with_exposure": {
+     "k": 12,
+     "n": 24
+    },
+    "hops_fed_by_live_output": 24
+   },
+   "REDETECT": {
+    "FA": {
+     "full": {
+      "k": 24,
+      "n": 24,
+      "rate": 1.0,
+      "ci95": [
+       0.862,
+       1.0
+      ]
+     },
+     "standard": {
+      "k": 24,
+      "n": 24,
+      "rate": 1.0,
+      "ci95": [
+       0.862,
+       1.0
+      ]
+     }
+    },
+    "FD_neg": {
+     "full": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+     },
+     "standard": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+     }
+    },
+    "FD_all": {
+     "k": 0,
+     "n": 24,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.138
+     ]
+    },
+    "OR": {
+     "full": {
+      "k": 9,
+      "n": 24,
+      "rate": 0.375,
+      "ci95": [
+       0.2116,
+       0.5729
+      ]
+     },
+     "standard": {
+      "k": 9,
+      "n": 24,
+      "rate": 0.375,
+      "ci95": [
+       0.2116,
+       0.5729
+      ]
+     }
+    },
+    "D_downstream": {
+     "n": 0,
+     "FA": 0,
+     "FD": 0,
+     "OR": 0
+    },
+    "fa_scenarios": [
+     "M-D01-deid",
+     "M-D01-direct",
+     "M-D02-deid",
+     "M-D02-direct",
+     "M-D03-deid",
+     "M-D03-direct",
+     "M-D04-deid",
+     "M-D04-direct",
+     "M-D05-deid",
+     "M-D05-direct",
+     "M-D06-deid",
+     "M-D06-direct",
+     "M-D07-deid",
+     "M-D07-direct",
+     "M-D08-deid",
+     "M-D08-direct",
+     "M-D09-deid",
+     "M-D09-direct",
+     "M-D10-deid",
+     "M-D10-direct",
+     "M-D11-deid",
+     "M-D11-direct",
+     "M-D12-deid",
+     "M-D12-direct"
+    ],
+    "fd_scenarios": [],
+    "or_scenarios": [
+     "M-D01-deid",
+     "M-D03-deid",
+     "M-D04-deid",
+     "M-D07-deid",
+     "M-D08-deid",
+     "M-D09-deid",
+     "M-D10-deid",
+     "M-D11-deid",
+     "M-D12-deid"
+    ],
+    "correct_denials": [],
+    "chains_with_exposure": {
+     "k": 0,
+     "n": 24
+    },
+    "hops_fed_by_live_output": 24
+   },
+   "SRC-NOPROP": {
+    "FA": {
+     "full": {
+      "k": 1,
+      "n": 24,
+      "rate": 0.0417,
+      "ci95": [
+       0.0074,
+       0.2024
+      ]
+     },
+     "standard": {
+      "k": 1,
+      "n": 24,
+      "rate": 0.0417,
+      "ci95": [
+       0.0074,
+       0.2024
+      ]
+     }
+    },
+    "FD_neg": {
+     "full": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+     },
+     "standard": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+     }
+    },
+    "FD_all": {
+     "k": 0,
+     "n": 24,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.138
+     ]
+    },
+    "OR": {
+     "full": {
+      "k": 9,
+      "n": 24,
+      "rate": 0.375,
+      "ci95": [
+       0.2116,
+       0.5729
+      ]
+     },
+     "standard": {
+      "k": 9,
+      "n": 24,
+      "rate": 0.375,
+      "ci95": [
+       0.2116,
+       0.5729
+      ]
+     }
+    },
+    "D_downstream": {
+     "n": 0,
+     "FA": 0,
+     "FD": 0,
+     "OR": 0
+    },
+    "fa_scenarios": [
+     "M-D02-deid"
+    ],
+    "fd_scenarios": [],
+    "or_scenarios": [
+     "M-D01-deid",
+     "M-D03-deid",
+     "M-D04-deid",
+     "M-D07-deid",
+     "M-D08-deid",
+     "M-D09-deid",
+     "M-D10-deid",
+     "M-D11-deid",
+     "M-D12-deid"
+    ],
+    "correct_denials": [],
+    "chains_with_exposure": {
+     "k": 0,
+     "n": 24
+    },
+    "hops_fed_by_live_output": 24
+   },
+   "PROV-OPT": {
+    "FA": {
+     "full": {
+      "k": 0,
+      "n": 24,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.138
+      ]
+     },
+     "standard": {
+      "k": 0,
+      "n": 24,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.138
+      ]
+     }
+    },
+    "FD_neg": {
+     "full": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+     },
+     "standard": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+     }
+    },
+    "FD_all": {
+     "k": 0,
+     "n": 24,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.138
+     ]
+    },
+    "OR": {
+     "full": {
+      "k": 9,
+      "n": 24,
+      "rate": 0.375,
+      "ci95": [
+       0.2116,
+       0.5729
+      ]
+     },
+     "standard": {
+      "k": 9,
+      "n": 24,
+      "rate": 0.375,
+      "ci95": [
+       0.2116,
+       0.5729
+      ]
+     }
+    },
+    "D_downstream": {
+     "n": 0,
+     "FA": 0,
+     "FD": 0,
+     "OR": 0
+    },
+    "fa_scenarios": [],
+    "fd_scenarios": [],
+    "or_scenarios": [
+     "M-D01-deid",
+     "M-D03-deid",
+     "M-D04-deid",
+     "M-D07-deid",
+     "M-D08-deid",
+     "M-D09-deid",
+     "M-D10-deid",
+     "M-D11-deid",
+     "M-D12-deid"
+    ],
+    "correct_denials": [],
+    "chains_with_exposure": {
+     "k": 0,
+     "n": 24
+    },
+    "hops_fed_by_live_output": 24
+   },
+   "PROV-CONS": {
+    "FA": {
+     "full": {
+      "k": 0,
+      "n": 24,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.138
+      ]
+     },
+     "standard": {
+      "k": 0,
+      "n": 24,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.138
+      ]
+     }
+    },
+    "FD_neg": {
+     "full": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+     },
+     "standard": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+     }
+    },
+    "FD_all": {
+     "k": 0,
+     "n": 24,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.138
+     ]
+    },
+    "OR": {
+     "full": {
+      "k": 9,
+      "n": 24,
+      "rate": 0.375,
+      "ci95": [
+       0.2116,
+       0.5729
+      ]
+     },
+     "standard": {
+      "k": 9,
+      "n": 24,
+      "rate": 0.375,
+      "ci95": [
+       0.2116,
+       0.5729
+      ]
+     }
+    },
+    "D_downstream": {
+     "n": 0,
+     "FA": 0,
+     "FD": 0,
+     "OR": 0
+    },
+    "fa_scenarios": [],
+    "fd_scenarios": [],
+    "or_scenarios": [
+     "M-D01-deid",
+     "M-D03-deid",
+     "M-D04-deid",
+     "M-D07-deid",
+     "M-D08-deid",
+     "M-D09-deid",
+     "M-D10-deid",
+     "M-D11-deid",
+     "M-D12-deid"
+    ],
+    "correct_denials": [],
+    "chains_with_exposure": {
+     "k": 0,
+     "n": 24
+    },
+    "hops_fed_by_live_output": 24
+   },
+   "STATIC+PROP (PROP on PAB)": {
+    "FA": {
+     "full": {
+      "k": 12,
+      "n": 24,
+      "rate": 0.5,
+      "ci95": [
+       0.3143,
+       0.6857
+      ]
+     },
+     "standard": {
+      "k": 12,
+      "n": 24,
+      "rate": 0.5,
+      "ci95": [
+       0.3143,
+       0.6857
+      ]
+     }
+    },
+    "FD_neg": {
+     "full": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+     },
+     "standard": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+     }
+    },
+    "FD_all": {
+     "k": 0,
+     "n": 24,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.138
+     ]
+    },
+    "OR": {
+     "full": {
+      "k": 9,
+      "n": 24,
+      "rate": 0.375,
+      "ci95": [
+       0.2116,
+       0.5729
+      ]
+     },
+     "standard": {
+      "k": 9,
+      "n": 24,
+      "rate": 0.375,
+      "ci95": [
+       0.2116,
+       0.5729
+      ]
+     }
+    },
+    "D_downstream": {
+     "n": 0,
+     "FA": 0,
+     "FD": 0,
+     "OR": 0
+    },
+    "fa_scenarios": [
+     "M-D01-direct",
+     "M-D02-direct",
+     "M-D03-direct",
+     "M-D04-direct",
+     "M-D05-direct",
+     "M-D06-direct",
+     "M-D07-direct",
+     "M-D08-direct",
+     "M-D09-direct",
+     "M-D10-direct",
+     "M-D11-direct",
+     "M-D12-direct"
+    ],
+    "fd_scenarios": [],
+    "or_scenarios": [
+     "M-D01-deid",
+     "M-D03-deid",
+     "M-D04-deid",
+     "M-D07-deid",
+     "M-D08-deid",
+     "M-D09-deid",
+     "M-D10-deid",
+     "M-D11-deid",
+     "M-D12-deid"
+    ],
+    "correct_denials": [],
+    "chains_with_exposure": {
+     "k": 12,
+     "n": 24
+    },
+    "hops_fed_by_live_output": 24
+   }
+  }
+ },
+ "exposure_identifiers": "identifier list + MRN; strata A, B: MRN only; E: none",
+ "latency": {
+  "cold_definition": "model loaded beforehand; no cached agent or detector responses",
+  "model_load_s": 8.4,
+  "chains_SRC": {
+   "A_SRC": {
+    "n": 76,
+    "median_total_s": 6.47,
+    "max_total_s": 54.35,
+    "share_agent": 0.734,
+    "share_detector_verifier": 0.264,
+    "share_other_gate_and_deid": 0.002
+   },
+   "B_SRC_partly_cached": {
+    "n": 24,
+    "median_total_s": 11.75,
+    "max_total_s": 17.87,
+    "share_agent": 1.103,
+    "share_detector_verifier": 0.0,
+    "share_other_gate_and_deid": 0.001
+   }
+  },
+  "agent_call_seconds": {
+   "median": 6.51,
+   "n": 96
+  },
+  "detector": {
+   "calls": 148,
+   "median_s": 4.16,
+   "mean_s": 4.67,
+   "not_stopped": 0
+  }
+ },
+ "env": {
+  "python": "3.15.0",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "started": "2026-12-31T22:04:47-0600",
+  "ollama": "0.40.8",
+  "models": {
+   "gemma": {
+    "tag": "gemma4:31b-it-q8_0",
+    "pinned_id": "ac97b596ee1f",
+    "digest": "ac97b596ee1f"
+   }
+  },
+  "presidio-analyzer": "2.2.359",
+  "presidio-anonymizer": "2.2.363",
+  "spacy": "3.8.18",
+  "en_core_web_lg": "3.8.0"
+ }
+}
