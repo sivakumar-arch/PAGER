@@ -340,3 +340,7 @@ From the E8 caches: miss rate by kept type on the control-clean subset, per dete
 - The composite on PA matches SRC on the gate set, as PROP on PA did (finding 3).
 - On Set B, the composite on PAB re-detects the record text at hop 2, so it has fewer false allows and exposures than static restriction plus propagation; whatever it still allows comes from detector misses on record text or summaries.
 - SRC's hops derived from declared sources need no detector; the detection-based systems label every hop by a detector.
+
+#### 5.7 Addendum (31 Dec 2026, before computing): clinician-titled name variants, split
+
+Reviewer's check on 5.5: a variant keeps every name of its query, so a variant holding both a patient's name and a clinician-titled name is classed as clinician-titled, and a miss there could hide a missed patient name. The 111 clinician-titled NAME variants are split into *clinician only* (every kept name carries a clinician title) and *clinician plus other name* (at least one kept name does not), with misses for each detector at tau 0.2, on all variants and on the control-clean subset. Same title rule as 5.5; cache-only; `run_posthoc.py e8-split`, output `posthoc_e8_split.json`. The pre-specified E8 figures (2.4% and 4.2%) remain the figures of record; the exclusion in 5.5 is presented as their explanation. If any clinician-plus-other variant is missed, it is counted as a possible missed patient name and the 5.5 exclusion is restated without it.

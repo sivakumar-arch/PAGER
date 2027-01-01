@@ -88,3 +88,9 @@ def test_name_form_rule():
 def test_no_model_refuses_calls():
     with pytest.raises(RuntimeError):
         ph.NoModel().chat({})
+
+
+def test_clinician_split_rule():
+    assert ph.clinician_split("Ask Dr. Maria Lopez about it", ["Maria Lopez"]) == "clinician_only"
+    assert ph.clinician_split("Dr. Lopez saw John Smith today", ["Lopez", "John Smith"]) == "clinician_plus_other"
+    assert ph.clinician_split("John Smith was seen", ["John Smith"]) is None

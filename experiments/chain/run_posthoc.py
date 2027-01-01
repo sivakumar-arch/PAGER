@@ -8,6 +8,8 @@ aggregates (`gate_variants.json`, `live_demo.json`); any difference is written t
                                                 the composite baseline (Amendment 5, 5.1 to 5.4)
     run_posthoc.py e8 --data ASQ --work DIR     E8 by kept type on the control-clean subset; missed names
                                                 by form (5.5)
+    run_posthoc.py e8-split --data ASQ --work DIR   clinician-titled name variants: clinician names only,
+                                                or with another name too (5.7)
 
 Outputs: results/posthoc_chains.json, results/posthoc_e8.json (aggregates only: counts, rates, scenario ids).
 """
@@ -276,6 +278,66 @@ def name_form(text: str, values: list[str]) -> str:
     return "one_token" if all(len(v.split()) == 1 for v in values) else "multi_token"
 
 
+def clinician_split(text: str, values: list[str]) -> str | None:
+    """Amendment 5, 5.7: for a clinician-titled NAME variant, whether every kept name carries a clinician
+    title ("clinician_only") or some kept name does not ("clinician_plus_other"); None if no name does."""
+    def titled(v):
+        i = text.find(v)
+        before = text[max(0, i - 12):i] if i >= 0 else ""
+        return bool(CLINICIAN_TITLE.search(before) or CLINICIAN_TITLE.search(v.split()[0] + " "))
+    flags = [titled(v) for v in values]
+    if not any(flags):
+        return None
+    return "clinician_only" if all(flags) else "clinician_plus_other"
+
+
+def _e8_setup(args):
+    from amendment1_lib import single_identifier_variants, zero_identifier_variant
+    from external_data import load_asq
+    from src.pager_chain.detectors import RuleDetector
+    from src.pager_chain.live import JsonlCache, LivePresidio
+    work = Path(args.work).expanduser()
+    qs = load_asq(args.data)
+    if (len(qs), sum(q.phi for q in qs), sum(not q.phi for q in qs)) != rx.ASQ_COUNTS:
+        sys.exit("STOP: ASQ-PHI counts differ from the published counts")
+    variants, zero = [], {}
+    for q in qs:
+        if q.phi:
+            v, _ = single_identifier_variants(q.text, q.tags)
+            variants += [(q.qid, kt, txt, [val for t, val in q.tags if t == kt]) for kt, txt in v]
+            z = zero_identifier_variant(q.text, q.tags)
+            if z is not None and v:
+                zero[q.qid] = z
+    if len(variants) != 2947 or len(zero) != 831:
+        sys.exit(f"STOP: {len(variants)} variants and {len(zero)} controls; E8 had 2947 and 831")
+    dets = {"rule": RuleDetector(),
+            "presidio": LivePresidio(JsonlCache(work / "presidio.jsonl", mode="replay")),
+            "gemma_gate": rx.llm("gemma", rx.GATE_PROMPT, JsonlCache(work / "gemma_gate.jsonl", mode="replay"),
+                                 NoModel(), "gemma_gate"),
+            "qwen_gate": rx.llm("qwen", rx.GATE_PROMPT, JsonlCache(work / "qwen_gate.jsonl", mode="replay"),
+                                NoModel(), "qwen_gate")}
+    return variants, zero, dets
+
+
+def cmd_e8_split(args) -> None:
+    variants, zero, dets = _e8_setup(args)
+    tau = 0.2
+    groups = {}
+    for i, kt, txt, vals in variants:
+        if kt == "NAME" and name_form(txt, vals) == "clinician_title":
+            groups.setdefault(clinician_split(txt, vals) or "unsplit", []).append((i, txt))
+    out = {"protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 5, 5.7; added after results)", "tau": tau,
+           "clinician_titled_variants": {g: len(v) for g, v in sorted(groups.items())}, "detectors": {}}
+    for dn, d in dets.items():
+        flag_zero = {i: d.score(z).score >= tau for i, z in zero.items()}
+        out["detectors"][dn] = {g: {"all": rx.rate(sum(d.score(t).score < tau for _, t in v), len(v)),
+                                    "control_clean": rx.rate(sum(d.score(t).score < tau for i, t in v
+                                                                 if i in zero and not flag_zero[i]),
+                                                             sum(1 for i, _ in v if i in zero and not flag_zero[i]))}
+                                for g, v in sorted(groups.items())}
+    rx.write("posthoc_e8_split.json", out)
+
+
 def cmd_e8(args) -> None:
     import run_amendment1 as a1
     from amendment1_lib import single_identifier_variants, zero_identifier_variant
@@ -338,8 +400,11 @@ def main() -> None:
     e = sub.add_parser("e8")
     e.add_argument("--data", required=True, help="the ASQ-PHI file used for E8")
     e.add_argument("--work", required=True, help="the E8 working folder (outside the repo) with its caches")
+    e2 = sub.add_parser("e8-split")
+    e2.add_argument("--data", required=True, help="the ASQ-PHI file used for E8")
+    e2.add_argument("--work", required=True, help="the E8 working folder (outside the repo) with its caches")
     args = ap.parse_args()
-    {"chains": cmd_chains, "e8": cmd_e8}[args.cmd](args)
+    {"chains": cmd_chains, "e8": cmd_e8, "e8-split": cmd_e8_split}[args.cmd](args)
 
 
 if __name__ == "__main__":
