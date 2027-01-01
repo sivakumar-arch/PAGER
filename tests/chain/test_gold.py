@@ -239,3 +239,32 @@ def test_pass_probability():
     assert ra.pass_prob(30) == pytest.approx(0.1837, abs=1e-4)
     assert ra.pass_prob(60) == pytest.approx(0.1374, abs=1e-4)
     assert ra.pass_prob(0) is None
+
+
+def test_e1_kinds_replay(corpus, tmp_path, monkeypatch):
+    d, g = corpus
+    ra = _load("run_amendment1")
+    work, results = tmp_path / "w", tmp_path / "r"
+    work.mkdir(), results.mkdir()
+    (work / "philter_deid_out.jsonl").write_text("".join(
+        json.dumps({"key": k, "output": t.replace("John", "****"), "n_masked": 4}) + "\n"
+        for k, t in (("1|1", NOTE1), ("1|2", NOTE2), ("2|1", NOTE3))))
+
+    class P:
+        def __init__(self, cache): pass
+        def deidentify(self, t): return t.replace("John Smith", "<PERSON> <PERSON>")
+        def score(self, o): return types.SimpleNamespace(score=0.0)
+    det = lambda s: types.SimpleNamespace(score=lambda o: types.SimpleNamespace(score=s, ok=True))  # noqa: E731
+    monkeypatch.setattr(ra, "LivePresidio", P)
+    monkeypatch.setattr(ra, "JsonlCache", lambda *a, **k: None)
+    monkeypatch.setattr(ra, "OllamaClient", lambda: None)
+    monkeypatch.setattr(ra.rx, "llm", lambda key, prompt, cache, client, name: det(1.0 if name == "qwen_aware" else 0.0))
+    monkeypatch.setattr(ra.rx, "RESULTS", results)
+    monkeypatch.setattr(ra.rx, "check_outside_repo", lambda p: p)
+    ra.cmd_e1_kinds(types.SimpleNamespace(data=str(d), work=str(work), gold=str(g)))
+    out = json.loads((results / "e1_kinds_aggregate.json").read_text())
+    pr = out["by_deidentifier"]["philter_deid"]["primary"]
+    assert pr["leak_notes_by_kind"]                                   # Smith and 3-4 survive Philter here
+    for k, v in pr["leak_blocked_by_kind"].items():
+        assert v["aware_union"]["k"] == v["aware_union"]["n"]         # qwen flags everything -> union blocks
+        assert v["gemma_aware"]["k"] == 0

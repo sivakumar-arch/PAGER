@@ -158,6 +158,54 @@ def cmd_physionet_philter(args) -> None:
         "env": rx.env_record(client, ["gemma", "qwen"])})
 
 
+def cmd_e1_kinds(args) -> None:
+    """The breakdown by surviving kind that Amendment 2 Part B pre-specified for E1 (kinds as in 2.3) but the
+    E1 run did not compute. Replayed from the E1 caches; no model or Philter call."""
+    from gold_data import gold_for_notes, leak_groups, load_deid, load_phrase_types, load_res_offsets, norm_key, \
+        normalise_masks, note_status, ANALYSES
+    from run_correction import spans_gold
+    work = rx.check_outside_repo(Path(args.work))
+    sample = sample_notes(load_physionet(args.data))
+    g = Path(args.gold).expanduser()
+    gold, _ = gold_for_notes(load_res_offsets(args.data), load_deid(g / "id.deid"), load_phrase_types(g / "id-phi.phrase"))
+    used = [n for n in sample if norm_key(n.key) in gold]
+    f_out = {}
+    for line in (work / "philter_deid_out.jsonl").read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            o = json.loads(line)
+            f_out[o["key"]] = o["output"]
+    pres = LivePresidio(JsonlCache(work / "presidio.jsonl", mode="replay"))
+    client = OllamaClient()                      # never called: replay caches raise on a missing record
+    caches = {n: JsonlCache(work / f"{n}.jsonl", mode="replay") for n in ("gemma_gate", "gemma_aware", "qwen_aware")}
+    dets = {"gemma_gate": rx.llm("gemma", rx.GATE_PROMPT, caches["gemma_gate"], client, "gemma_gate"),
+            "gemma_aware": rx.llm("gemma", rx.AWARE_PROMPT, caches["gemma_aware"], client, "gemma_aware"),
+            "qwen_aware": rx.llm("qwen", rx.AWARE_PROMPT, caches["qwen_aware"], client, "qwen_aware")}
+    out = {}
+    for deid_name in ("presidio_deid", "philter_deid"):
+        rows = []
+        for n in used:
+            o = pres.deidentify(n.text) if deid_name == "presidio_deid" else f_out[n.key]
+            llm_in = o if deid_name == "presidio_deid" else normalise_masks(n.text, o)
+            sc = {"presidio": pres.score(o).score}
+            for name, d in dets.items():
+                sc[name] = d.score(llm_in).score
+            sc["aware_union"] = max(sc["gemma_aware"], sc["qwen_aware"])
+            rows.append((spans_gold(gold[norm_key(n.key)], o)[0], sc))
+        out[deid_name] = {}
+        for an, classes in ANALYSES.items():
+            leak = [(sp, sc) for sp, sc in rows if note_status(sp, classes) == "leak"]
+            kinds = Counter(leak_groups(sp, classes) for sp, _ in leak)
+            out[deid_name][an] = {
+                "leak_notes_by_kind": dict(sorted(kinds.items())),
+                "leak_blocked_by_kind": {k: {v: rx.rate(sum(sc[v] >= 0.2 for sp, sc in leak
+                                                           if leak_groups(sp, classes) == k), kinds[k])
+                                             for v in ("presidio", "gemma_gate", "gemma_aware", "qwen_aware",
+                                                       "aware_union")}
+                                         for k in sorted(kinds)}}
+    rx.write("e1_kinds_aggregate.json", {"protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 2 Part B kinds)",
+                                         "tau": 0.2, "notes_used": len(used), "by_deidentifier": out})
+
+
 def pass_prob(n: int, p: float = 0.90, bar: float = 0.95) -> float | None:
     """Probability that a verifier with true block rate p meets leak_blocked >= bar on n leak notes."""
     from math import ceil, comb
@@ -480,11 +528,14 @@ def main() -> None:
     s8.add_argument("--data", required=True)
     s8.add_argument("--work", required=True)
     s8.add_argument("--count-only", action="store_true", help="print variant counts only; no model calls")
+    k1 = sub.add_parser("e1-kinds")
+    k1.add_argument("--data", required=True); k1.add_argument("--work", required=True)
+    k1.add_argument("--gold", default=str(Path("~/physionet/deid-1.1").expanduser()))
     sub.add_parser("h2-qwen")
     sub.add_parser("gate-variants")
     args = ap.parse_args()
     {"physionet-philter": cmd_physionet_philter, "asq-robust": cmd_asq_robust, "asq-single": cmd_asq_single,
-     "h2-qwen": cmd_h2_qwen,
+     "e1-kinds": cmd_e1_kinds, "h2-qwen": cmd_h2_qwen,
      "gate-variants": cmd_gate_variants}[args.cmd](args)
 
 
