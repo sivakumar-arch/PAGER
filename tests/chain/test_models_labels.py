@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from src.pager_chain.labels import POLICIES, TAU, TAU_LOW, HopContext, decide_label, get_policy
+from src.pager_chain.labels import FROZEN_POLICIES, POLICIES, TAU, TAU_LOW, HopContext, decide_label, get_policy
 from src.pager_chain.models import (ChainPlan, ChainResult, ChainStep, Detection, HopDecision,
                                     Label, LabelSource)
 
@@ -143,7 +143,7 @@ def test_label_rules_match_gate_harness_on_all_scenarios():
         scorer = Scorer(Stub())
         for s in scenarios:
             trace = true_trace(s, resolver, deid)
-            for pname in POLICIES:
+            for pname in FROZEN_POLICIES:
                 ref = run_h1(s, pname, scorer, trace, resolver, caps)
                 upstream, prev_declass = None, False
                 for k, hop in enumerate(ref.hops, 1):
@@ -157,3 +157,15 @@ def test_label_rules_match_gate_harness_on_all_scenarios():
                     assert (lab.value, src.value) == (hop.label, hop.source), (mode, s["id"], pname, k)
                     upstream = lab
                     prev_declass = caps[st["capability"]].get("declassifier", False)
+
+
+def test_composite_keeps_upstream_phi_and_redetects_otherwise():
+    p = get_policy("PROP+REDETECT")
+    # an upstream PHI label is kept even when the hop's own input scores clean
+    assert decide_label(p, ctx(hop=2, upstream=Label.PHI), const(0.0))[:2] == (Label.PHI, LabelSource.PROPAGATED)
+    # an upstream NONPHI label is replaced by re-detection on the hop's input
+    assert decide_label(p, ctx(hop=2, upstream=Label.NONPHI), const(0.9))[:2] == (Label.PHI, LabelSource.INFERRED)
+    assert decide_label(p, ctx(hop=2, upstream=Label.NONPHI), const(0.1))[:2] == (Label.NONPHI, LabelSource.INFERRED)
+    # no declared sources: a record hop is labelled by the detector, like REDETECT
+    assert decide_label(p, ctx(record_access=True), const(0.0))[:2] == (Label.NONPHI, LabelSource.INFERRED)
+    assert "PROP+REDETECT" not in FROZEN_POLICIES

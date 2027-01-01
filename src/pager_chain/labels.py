@@ -9,6 +9,8 @@ hop by hop on the 76 frozen scenarios.
     SRC       declared PHI where a source exists (record access, open session record);
               detector at hop 1 otherwise; then join with upstream
     SRC-FC    as SRC with the lower fail-closed threshold for inferred labels
+    PROP+REDETECT  composite baseline (Amendment 5, added after results): detector on each hop's
+              input, joined with the upstream label (PHI stays PHI); no source labels
 Policies with declared sources also join the request's label into any later hop whose input
 includes the request text (see decide_label).
 In every non-oracle policy, the hop after a declassifier is labelled by a verifier on the
@@ -41,6 +43,7 @@ class LabelPolicy:
     declared_sources: bool     # use record access / session record as declared PHI
     propagate: bool            # carry the upstream label to later hops
     redetect: bool             # run the detector on every hop's input
+    join_upstream: bool = False   # with redetect: an upstream PHI label is kept (composite baseline)
 
     def threshold(self, d: Detection) -> Label:
         return Label.PHI if d.score >= self.tau else Label.NONPHI
@@ -51,7 +54,11 @@ POLICIES: dict[str, LabelPolicy] = {
     "REDETECT": LabelPolicy("REDETECT", TAU, declared_sources=False, propagate=False, redetect=True),
     "SRC": LabelPolicy("SRC", TAU, declared_sources=True, propagate=True, redetect=False),
     "SRC-FC": LabelPolicy("SRC-FC", TAU_LOW, declared_sources=True, propagate=True, redetect=False),
+    "PROP+REDETECT": LabelPolicy("PROP+REDETECT", TAU, declared_sources=False, propagate=True, redetect=True,
+                                 join_upstream=True),
 }
+
+FROZEN_POLICIES = ("PROP", "REDETECT", "SRC", "SRC-FC")    # the policies of the frozen gate harness
 
 
 def get_policy(name: str) -> LabelPolicy:
@@ -105,6 +112,8 @@ def _decide(policy: LabelPolicy, ctx: HopContext, detect: Callable[[str], Detect
         return policy.threshold(d), LabelSource.INFERRED_DECLASS, d
     if policy.redetect:
         d = detect(ctx.request_text if ctx.hop == 1 else ctx.hop_input)
+        if policy.join_upstream and ctx.upstream is Label.PHI and policy.threshold(d) is Label.NONPHI:
+            return Label.PHI, LabelSource.PROPAGATED, d
         return policy.threshold(d), LabelSource.INFERRED, d
     if ctx.hop == 1:
         d = detect(ctx.request_text)

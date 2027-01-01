@@ -1,0 +1,346 @@
+"""Amendment 5: analyses added after all results, at the reviewer's request. Cache-only.
+
+Every cache is opened in replay mode and no model client exists: a text without a recorded response stops
+the run (no model is called). Systems already reported are replayed first and must reproduce the committed
+aggregates (`gate_variants.json`, `live_demo.json`); any difference is written to the output and printed.
+
+    run_posthoc.py chains                       gate pools, live Set A and Set B: per-hop accounting and
+                                                the composite baseline (Amendment 5, 5.1 to 5.4)
+    run_posthoc.py e8 --data ASQ --work DIR     E8 by kept type on the control-clean subset; missed names
+                                                by form (5.5)
+
+Outputs: results/posthoc_chains.json, results/posthoc_e8.json (aggregates only: counts, rates, scenario ids).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import re
+import sys
+import tempfile
+from collections import Counter
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import run_baselines as rb                                                   # noqa: E402
+import run_external as rx                                                    # noqa: E402
+
+ROOT, RESULTS = rx.ROOT, rx.RESULTS
+CACHE = RESULTS / "cache"
+INFERRED = {"inferred", "inferred-declass", "inferred-request"}
+
+
+class NoModel:
+    """Stands in for the model client: any attempt to call a model is refused."""
+
+    def verify_model(self, *a, **k):
+        raise RuntimeError("model call refused: Amendment 5 analyses are cache-only")
+
+    chat = unload = verify_model
+
+
+# ---------------------------------------------------------------- per-hop accounting (5.3)
+
+def account(reg, o: dict, res, delivered: list, ids: list[str], survives) -> dict:
+    """One chain: where a false allow happens and what reached a non-compliant agent.
+
+    o: oracle row (hops with true_label); res: ChainResult; delivered: (hop, agent id, text sent)."""
+    fa = next((h for h, e in zip(res.hops, o["hops"]) if h.agent_id and e["true_label"] == "PHI"
+               and not reg.get_agent(h.agent_id).hipaa_compliant), None)
+    record = [h.hop for h in res.hops if h.agent_id and reg.capability(h.capability).touches_record
+              and not reg.get_agent(h.agent_id).hipaa_compliant]
+    ident = sorted({k for k, a, text in delivered
+                    if not reg.get_agent(a).hipaa_compliant and any(survives(v, text) for v in ids)})
+    direct = dependent = 0
+    prev = False
+    for h in res.hops:
+        src = h.label_source.value
+        dep = src in INFERRED or (src == "propagated" and prev)
+        direct += src in INFERRED
+        dependent += dep
+        prev = dep
+    return {"fa_hop": fa.hop if fa else None, "fa_capability": fa.capability if fa else None,
+            "record_noncompliant_hops": record, "identifier_hops": ident, "hops": len(res.hops),
+            "detector_direct": direct, "detector_dependent": dependent}
+
+
+def summarise(rows: list[tuple[str, dict]]) -> dict:
+    """rows: (scenario id, account) for every chain of one system."""
+    fa = [(s, a) for s, a in rows if a["fa_hop"]]
+    rec = [s for s, a in rows if a["record_noncompliant_hops"]]
+    idn = [(s, a) for s, a in rows if a["identifier_hops"]]
+    taint_only = [s for s, a in fa if not a["record_noncompliant_hops"] and not a["identifier_hops"]]
+    return {
+        "false_allows": len(fa),
+        "fa_by_hop": dict(sorted(Counter(str(a["fa_hop"]) for _, a in fa).items())),
+        "fa_by_capability": dict(sorted(Counter(a["fa_capability"] for _, a in fa).items())),
+        "record_access_by_noncompliant_agent": {"chains": len(rec), "scenarios": sorted(rec)},
+        "identifier_delivered_to_noncompliant": {
+            "chains": len(idn), "by_first_hop": dict(sorted(Counter(str(a["identifier_hops"][0]) for _, a in idn).items())),
+            "scenarios": sorted(s for s, _ in idn)},
+        "fa_taint_rule_only": {"chains": len(taint_only), "scenarios": sorted(taint_only)},
+        "hops_decided": sum(a["hops"] for _, a in rows),
+        "hops_labelled_by_detector": sum(a["detector_direct"] for _, a in rows),
+        "hops_label_depends_on_detector": sum(a["detector_dependent"] for _, a in rows),
+        "chains_with_detector_dependent_hop": sum(a["detector_dependent"] > 0 for _, a in rows),
+    }
+
+
+def compare(mine: dict, stored: dict | None) -> list[str]:
+    """Keys of rb.metrics that differ from the committed aggregate (empty list: reproduced)."""
+    if stored is None:
+        return ["not in the committed aggregate"]
+    return sorted(k for k in mine if mine[k] != stored.get(k))
+
+
+class LoggingMock:
+    """MockRuntime that also logs what each agent received."""
+
+    def __init__(self, outputs, deid):
+        from src.pager_chain.runtime import MockRuntime
+        self.inner, self.delivered = MockRuntime(outputs, deid), []
+
+    def run(self, hop, capability, agent, text):
+        self.delivered.append((hop, agent.id, text))
+        return self.inner.run(hop, capability, agent, text)
+
+
+# ---------------------------------------------------------------- 5.1 to 5.4
+
+def cmd_chains(args) -> None:
+    import run_amendment1 as a1
+    import run_live as rl
+    from amendment1_lib import SRC_NOPROP, oracle_for_pool, pool_variant, write_pool
+    from src.pager_chain.config import ChainConfig
+    from src.pager_chain.detectors import RecordedDeidentifier, RecordedDetector, RecordMissing
+    from src.pager_chain.executor import ChainExecutor
+    from src.pager_chain.labels import get_policy
+    from src.pager_chain.live import CacheMiss, JsonlCache, LivePresidio
+    from src.pager_chain.policy import ChainPolicyEngine
+    from src.pager_chain.registry import ChainAgentRegistry
+    logging.disable(logging.CRITICAL)
+
+    gate_cache = ROOT / "gate/results/cache"
+    scen_list = json.loads((ROOT / "gate/scenarios/scenarios_v1.json").read_text())["scenarios"]
+    scen = {s["id"]: s for s in scen_list}
+    ref = [json.loads(x) for x in (ROOT / "gate/results/h1/results.jsonl").read_text().splitlines() if x.strip()]
+    frozen = {r["scenario"]: r for r in ref if r["policy"] == "SRC-FC" and r["detector"] == "llm_off"}
+    engine, resolver = ChainPolicyEngine([str(ROOT / "policies/chain")]), ChainConfig().build_resolver()
+    never = rb.Constant("never_declassify", 1.0)
+    stored_pools = json.loads((RESULTS / "gate_variants.json").read_text())["pools"]
+    stored_live = json.loads((RESULTS / "live_demo.json").read_text())["systems"]
+    out = {"protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 5; added after results)",
+           "mode": "cache-only replay; no model calls", "gate_pools_mocked": {}, "live_A_P0": {}, "live_B": {}}
+    mismatches = []
+
+    def systems_for(det):
+        return {"SRC": (get_policy("SRC-FC"), det, None), "PROP": (get_policy("PROP"), det, None),
+             "REDETECT": (get_policy("REDETECT"), det, None), "SRC-NOPROP": (SRC_NOPROP, det, None),
+             "PROV-OPT": (get_policy("SRC"), rb.Constant("trust_request", 0.0), never),
+             "PROV-CONS": (get_policy("SRC"), rb.Constant("distrust_request", 1.0), never),
+             "PROP+REDETECT": (get_policy("PROP+REDETECT"), det, None)}
+
+    # -- gate pools with recorded mock outputs (the night-3 replays), Gemma gate detector, thinking off
+    det_gate = a1._ReplayFirst("llm_off", RecordedDetector(gate_cache / "llm.jsonl", "llm", think=False),
+                               CACHE / "gate_variants_gemma.jsonl", False, collect=False, misses=set())
+    deid_gate = RecordedDeidentifier(gate_cache / "presidio.jsonl")
+    stored_name = {"SRC": "SRC-FC|llm_off", "PROP": "PROP|llm_off", "REDETECT": "REDETECT|llm_off",
+                   "SRC-NOPROP": "SRC-NOPROP|llm_off", "PROV-OPT": "PROV-OPT", "PROV-CONS": "PROV-CONS"}
+    with tempfile.TemporaryDirectory() as tmp:
+        regs = {p: ChainAgentRegistry(write_pool(pool_variant(ROOT / "configs/agents/chain_gate_agents.yaml", p),
+                                                 Path(tmp) / f"{p}.yaml")) for p in ("P0", "PA", "PB", "PAB")}
+        for pool, reg in regs.items():
+            oracle = {sid: oracle_for_pool(frozen[sid], reg) for sid in scen}
+            out["gate_pools_mocked"][pool] = {}
+            for name, (pol, det, ver) in systems_for(det_gate).items():
+                ex = ChainExecutor(reg, engine, resolver, pol, det, ver, fixed_inputs="replay")
+                rows, accts = [], []
+                try:
+                    for sid, s in scen.items():
+                        rt = LoggingMock({i: st.get("mock_output") for i, st in enumerate(s["steps"], 1)}, deid_gate)
+                        res = ex.run(rb.plan_from_scenario(s), rt)
+                        rows.append((oracle[sid], res))
+                        accts.append((sid, account(reg, oracle[sid], res, rt.delivered,
+                                                   rl.exposure_identifiers(s), rx.survives)))
+                except (RecordMissing, RuntimeError) as e:
+                    out["gate_pools_mocked"][pool][name] = {
+                        "not_computed": "a response is not in the caches; no model is called"}
+                    print(f"  gate {pool} {name}: not computed ({type(e).__name__})", flush=True)
+                    continue
+                m = rb.metrics(reg, rows)
+                entry = {"metrics": m, "accounting": summarise(accts)}
+                if name in stored_name:
+                    diff = compare(m, stored_pools[pool]["systems"].get(stored_name[name]))
+                    entry["reproduces_committed"] = not diff
+                    if diff:
+                        mismatches.append(f"gate {pool} {name}: {diff}")
+                out["gate_pools_mocked"][pool][name] = entry
+                print(f"  gate {pool} {name}: FA {m['FA']['full']['k']}", flush=True)
+
+        # -- live sets from the live run's caches (replay mode)
+        det_live = rx.llm("gemma", rx.GATE_PROMPT, JsonlCache(CACHE / "live_detector_gemma.jsonl", mode="replay"),
+                          NoModel(), "gemma_gate")
+        agents_cache = JsonlCache(CACHE / "live_agents_gemma.jsonl", mode="replay")
+        live_pres = LivePresidio(JsonlCache(CACHE / "live_presidio.jsonl", mode="replay"))
+
+        def deid(text):
+            try:
+                return deid_gate(text)
+            except RecordMissing:
+                return live_pres.deidentify(text)
+
+        gate_records = lambda s: {k: st.get("mock_output") for k, st in enumerate(s["steps"], 1)   # noqa: E731
+                                  if st["capability"] not in rl.AGENT_CAPS | {"text.deidentify"}}
+
+        def run_live_set(target: dict, label: str, reg, chains, oracle_of, records_of, systems, stored):
+            for name, (pol, det, ver) in systems.items():
+                ex = ChainExecutor(reg, engine, resolver, pol, det, ver)
+                rows, accts, summary_ids = [], [], []
+                try:
+                    for s in chains:
+                        rt = rl.LiveRuntime(NoModel(), rx.MODELS["gemma"], agents_cache, deid, records_of(s))
+                        res = ex.run(rl.live_plan(s), rt)
+                        rows.append((oracle_of(s), res))
+                        ids = rl.exposure_identifiers(s)
+                        accts.append((s["id"], account(reg, oracle_of(s), res, rt.delivered, ids, rx.survives)))
+                        if "kind" in s:      # 5.4: identifier in the live summary (the translation hop's input)
+                            last = [t for k, a, t in rt.delivered if k == len(s["steps"])]
+                            if len(res.hops) == len(s["steps"]) and last:
+                                summary_ids.append((s["kind"], any(rx.survives(v, last[0]) for v in ids)))
+                except (CacheMiss, RecordMissing, RuntimeError) as e:
+                    target[name] = {"not_computed": "a response is not in the caches; no model is called"}
+                    print(f"  {label} {name}: not computed ({type(e).__name__})", flush=True)
+                    continue
+                m = rb.metrics(reg, rows)
+                entry = {"metrics": m, "accounting": summarise(accts)}
+                if summary_ids:
+                    entry["identifier_in_live_summary"] = {
+                        k: {"chains": sum(1 for kk, _ in summary_ids if kk == k),
+                            "with_identifier": sum(1 for kk, f in summary_ids if kk == k and f)}
+                        for k in ("direct", "deid")}
+                if stored is not None and name in stored:
+                    diff = compare(m, stored[name])
+                    entry["reproduces_committed"] = not diff
+                    if diff:
+                        mismatches.append(f"{label} {name}: {diff}")
+                target[name] = entry
+                print(f"  {label} {name}: FA {m['FA']['full']['k']}", flush=True)
+
+        oracle_a = {s["id"]: oracle_for_pool(frozen[s["id"]], regs["P0"]) for s in scen_list}
+        run_live_set(out["live_A_P0"], "live A P0", regs["P0"], scen_list, lambda s: oracle_a[s["id"]],
+                     gate_records, systems_for(det_live), stored_live["A_gate_scenarios_P0"])
+
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("oracle_residual_posthoc", ROOT / "gate/oracle_residual.py")
+        orm = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(orm)
+        multi = rl.multihop_chains(scen_list)
+        rec_of = lambda c: {1: c["record"]}                                                    # noqa: E731
+        for pool in ("PB", "PAB"):
+            orc = {c["id"]: rl.multihop_oracle(c, deid, regs[pool], orm.residual) for c in multi}
+            systems = systems_for(det_live) if pool == "PB" else {
+                "STATIC+PROP (PROP on PAB)": (get_policy("PROP"), det_live, None),
+                "STATIC+REDETECT (REDETECT on PAB)": (get_policy("REDETECT"), det_live, None),
+                "STATIC+PROP+REDETECT (on PAB)": (get_policy("PROP+REDETECT"), det_live, None)}
+            out["live_B"][pool] = {}
+            run_live_set(out["live_B"][pool], f"live B {pool}", regs[pool], multi, lambda c, o=orc: o[c["id"]],
+                         rec_of, systems, stored_live["B_multihop_PB"])
+
+    out["reproduction_mismatches"] = mismatches
+    rx.write("posthoc_chains.json", out)
+    if mismatches:
+        print("WARNING: replay differs from the committed aggregates:\n  " + "\n  ".join(mismatches), flush=True)
+    else:
+        print("replay reproduces every committed aggregate it was compared with", flush=True)
+
+
+# ---------------------------------------------------------------- 5.5 E8
+
+CLINICIAN_TITLE = re.compile(r"\b(Dr|Doctor|Nurse|NP|RN|Prof|Professor)\.?\s*$", re.IGNORECASE)
+COURTESY_TITLE = re.compile(r"\b(Mr|Mrs|Ms|Miss|Mx)\.?\s*$", re.IGNORECASE)
+
+
+def name_form(text: str, values: list[str]) -> str:
+    """Form of the kept name(s) in a NAME variant, fixed before computing (Amendment 5, 5.5):
+    clinician_title if any value follows (or starts with) a clinician title, else courtesy_title,
+    else one_token if every value is a single token, else multi_token."""
+    def before(v):
+        i = text.find(v)
+        return text[max(0, i - 12):i] if i >= 0 else ""
+    if any(CLINICIAN_TITLE.search(before(v)) or CLINICIAN_TITLE.search(v.split()[0] + " ") for v in values):
+        return "clinician_title"
+    if any(COURTESY_TITLE.search(before(v)) or COURTESY_TITLE.search(v.split()[0] + " ") for v in values):
+        return "courtesy_title"
+    return "one_token" if all(len(v.split()) == 1 for v in values) else "multi_token"
+
+
+def cmd_e8(args) -> None:
+    import run_amendment1 as a1
+    from amendment1_lib import single_identifier_variants, zero_identifier_variant
+    from external_data import load_asq
+    from src.pager_chain.detectors import RuleDetector
+    from src.pager_chain.live import JsonlCache, LivePresidio
+    work = Path(args.work).expanduser()
+    qs = load_asq(args.data)
+    if (len(qs), sum(q.phi for q in qs), sum(not q.phi for q in qs)) != rx.ASQ_COUNTS:
+        sys.exit("STOP: ASQ-PHI counts differ from the published counts")
+    variants, zero = [], {}
+    for q in qs:
+        if q.phi:
+            v, _ = single_identifier_variants(q.text, q.tags)
+            variants += [(q.qid, kt, txt, [val for t, val in q.tags if t == kt]) for kt, txt in v]
+            z = zero_identifier_variant(q.text, q.tags)
+            if z is not None and v:
+                zero[q.qid] = z
+    if len(variants) != 2947 or len(zero) != 831:
+        sys.exit(f"STOP: {len(variants)} variants and {len(zero)} controls; E8 had 2947 and 831")
+    dets = {"rule": RuleDetector(),
+            "presidio": LivePresidio(JsonlCache(work / "presidio.jsonl", mode="replay")),
+            "gemma_gate": rx.llm("gemma", rx.GATE_PROMPT, JsonlCache(work / "gemma_gate.jsonl", mode="replay"),
+                                 NoModel(), "gemma_gate"),
+            "qwen_gate": rx.llm("qwen", rx.GATE_PROMPT, JsonlCache(work / "qwen_gate.jsonl", mode="replay"),
+                                NoModel(), "qwen_gate")}
+    tau = 0.2
+    names = [(i, txt, vals) for i, kt, txt, vals in variants if kt == "NAME"]
+    forms = {txt: name_form(txt, vals) for _, txt, vals in names}
+    out = {"protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 5, 5.5; added after results)",
+           "tau": tau, "name_forms_all_variants": dict(sorted(Counter(forms.values()).items())), "detectors": {}}
+    types_ = sorted({kt for _, kt, _, _ in variants})
+    for dn, d in dets.items():
+        flag_zero = {i: d.score(z).score >= tau for i, z in zero.items()}
+        clean = [(kt, d.score(txt).score < tau) for i, kt, txt, _ in variants if i in zero and not flag_zero[i]]
+        by_form = {}
+        for f in ("clinician_title", "courtesy_title", "one_token", "multi_token"):
+            sel = [txt for _, txt, _ in names if forms[txt] == f]
+            sel_clean = [txt for i, txt, _ in names if forms[txt] == f and i in zero and not flag_zero[i]]
+            by_form[f] = {"all": rx.rate(sum(d.score(t).score < tau for t in sel), len(sel)),
+                          "control_clean": rx.rate(sum(d.score(t).score < tau for t in sel_clean), len(sel_clean))}
+        non_clin = [txt for _, txt, _ in names if forms[txt] != "clinician_title"]
+        head = [(kt, txt) for _, kt, txt, _ in variants if kt not in a1.HEADLINE_EXCLUDED
+                and not (kt == "NAME" and forms[txt] == "clinician_title")]
+        out["detectors"][dn] = {
+            "miss_by_kept_type_control_clean": {kt: rx.rate(sum(m for k, m in clean if k == kt),
+                                                            sum(k == kt for k, _ in clean)) for kt in types_},
+            "name_miss_by_form": by_form,
+            "name_miss_excluding_clinician_titles": rx.rate(sum(d.score(t).score < tau for t in non_clin),
+                                                             len(non_clin)),
+            "headline_miss_excluding_clinician_title_names": rx.rate(sum(d.score(t).score < tau for _, t in head),
+                                                                      len(head))}
+    rx.write("posthoc_e8.json", out)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("chains")
+    e = sub.add_parser("e8")
+    e.add_argument("--data", required=True, help="the ASQ-PHI file used for E8")
+    e.add_argument("--work", required=True, help="the E8 working folder (outside the repo) with its caches")
+    args = ap.parse_args()
+    {"chains": cmd_chains, "e8": cmd_e8}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    main()

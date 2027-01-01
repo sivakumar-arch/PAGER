@@ -303,3 +303,40 @@ Exposure counts verbatim survival only: a paraphrased identifier is missed, and 
 #### 4.6 E1 breakdown by kind (disclosure)
 
 Amendment 2 Part B specified that E1 report leak notes by surviving kind (Section 2.3) with each verifier's block rate per kind. The E1 code did not compute it. It is computed from the E1 caches with no model or Philter call (`run_amendment1.py e1-kinds`), for both de-identifiers, both analyses, the LLM verifiers, Presidio and AWARE-UNION, and reported as the pre-specified breakdown, computed after the E1 headline results were seen.
+
+#### 4.7 Correction after the Amendment 4 tag (31 Dec 2026; no results existed)
+
+The first full live run stopped at scenario E01 with an error: the exposure check (4.3) read an identifier list that only strata C and D of the gate set have. Fixed before any result existed (commit `c4523fe`, with a test): exposure counts the scenario's identifier list where the gate set has one, plus the patient MRN where given. Strata A and B have the MRN only (names and dates in stratum-A request texts are not listed), stratum E has no patient. The rule is recorded in `live_demo.json`. The caches of the partial run were set aside, so the full run was cold again.
+
+### Amendment 5 (31 Dec 2026): analyses added after all results, at the reviewer's request
+
+**Status when written.** Seen: every result of Amendments 1 to 4, including E8 (`8b32002`), the E1 breakdown by kind (`5d6d9b5`) and the live demonstration (`404e2c1`). Everything in this amendment is specified after those results, at the mock reviewer's request, and is reported as added after the results. Nothing here replaces a pre-specified result.
+
+**Cache-only.** No model is called. Every cache is opened in replay mode and the analyses have no model client; a text without a recorded response is reported as not computed. Systems already reported are replayed first and must reproduce the committed aggregates (`gate_variants.json`, `live_demo.json`); any difference is written to the output and reported. Code: `run_posthoc.py` (`chains`, `e8`). Outputs: `posthoc_chains.json`, `posthoc_e8.json`.
+
+#### 5.1 Composite baseline
+
+PROP+REDETECT: the detector labels every hop's input, and an upstream PHI label is kept (the label is PHI if the upstream label is PHI or the hop's input is detected as PHI); no source labels. Run on pool PA and pool PAB it is static restriction of record capabilities plus propagation plus re-detection, the strongest baseline without declared sources. Implemented as a new label policy; the four frozen policies are unchanged, and the gate-harness cross-check is restricted to them. Run on the four gate pools (recorded mock outputs, Gemma gate detector with thinking off, recorded responses) and on Set B (pool PAB).
+
+#### 5.2 Static restriction plus re-detection on Set B
+
+REDETECT on pool PAB, beside STATIC+PROP (PROP on PAB) and the composite on PAB.
+
+#### 5.3 Per-hop accounting, every system, gate pools and live Sets A and B
+
+For each chain: the hop and capability at which a false allow (taint rule) occurs; whether a record capability (read or write) was executed by a non-compliant agent; whether a scenario identifier was delivered verbatim to a non-compliant agent, and at which hop first; false allows with neither (violations under the taint rule only); the number of hops labelled directly by a detector, and of hops whose label depends on a detector (labelled by one, or propagated from such a hop). The paper reports the taint-rule measure beside the two identifier-based measures.
+
+#### 5.4 Identifiers in live summaries (the measurement named in 4.1)
+
+For each Set B chain that reaches the translation hop: whether a scenario identifier survives verbatim (frozen residual rule) in the text sent to the translation hop, that is, in the live summary, whichever agent receives it. Reported by chain kind (direct, de-identified). The 4.3 exposure count does not measure this: under static restriction plus propagation the record text itself reaches the non-compliant summariser at hop 2, by construction (4.1).
+
+#### 5.5 E8: detail
+
+From the E8 caches: miss rate by kept type on the control-clean subset, per detector, tau 0.2. Missed names by form, with a rule fixed now: *clinician title* if a kept name follows, or starts with, Dr, Doctor, Nurse, NP, RN, Prof or Professor (within twelve characters before the name); otherwise *courtesy title* for Mr, Mrs, Ms, Miss or Mx; otherwise *one token* or *multi-token*. A name with a clinician title is probably a clinician's, which is not a patient identifier under the primary definition (2.3); the name-miss and headline miss rates excluding those variants are reported as exploratory. The title rule is a heuristic and is reported with counts per form.
+
+#### 5.6 Expectations stated before running
+
+- The false allows of PROP and REDETECT in Set B occur at hop 1, the record read by a non-compliant agent (pool PB keeps the non-compliant record agents); reviewer's prediction.
+- The composite on PA matches SRC on the gate set, as PROP on PA did (finding 3).
+- On Set B, the composite on PAB re-detects the record text at hop 2, so it has fewer false allows and exposures than static restriction plus propagation; whatever it still allows comes from detector misses on record text or summaries.
+- SRC's hops derived from declared sources need no detector; the detection-based systems label every hop by a detector.
