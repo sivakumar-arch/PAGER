@@ -1,0 +1,869 @@
+{
+ "protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 5, 5.5; added after results)",
+ "tau": 0.2,
+ "name_forms_all_variants": {
+  "clinician_title": 111,
+  "courtesy_title": 14,
+  "multi_token": 680,
+  "one_token": 2
+ },
+ "detectors": {
+  "rule": {
+   "miss_by_kept_type_control_clean": {
+    "ACCOUNT_NUMBER": {
+     "k": 3,
+     "n": 3,
+     "rate": 1.0,
+     "ci95": [
+      0.4385,
+      1.0
+     ]
+    },
+    "CERTIFICATE_LICENSE_NUMBER": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "DATE": {
+     "k": 505,
+     "n": 506,
+     "rate": 0.998,
+     "ci95": [
+      0.9889,
+      0.9997
+     ]
+    },
+    "EMAIL_ADDRESS": {
+     "k": 29,
+     "n": 29,
+     "rate": 1.0,
+     "ci95": [
+      0.883,
+      1.0
+     ]
+    },
+    "FAX_NUMBER": {
+     "k": 2,
+     "n": 2,
+     "rate": 1.0,
+     "ci95": [
+      0.3424,
+      1.0
+     ]
+    },
+    "GEOGRAPHIC_LOCATION": {
+     "k": 185,
+     "n": 514,
+     "rate": 0.3599,
+     "ci95": [
+      0.3196,
+      0.4023
+     ]
+    },
+    "HEALTH_PLAN_BENEFICIARY_NUMBER": {
+     "k": 83,
+     "n": 83,
+     "rate": 1.0,
+     "ci95": [
+      0.9558,
+      1.0
+     ]
+    },
+    "IP_ADDRESS": {
+     "k": 1,
+     "n": 1,
+     "rate": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "MEDICAL_RECORD_NUMBER": {
+     "k": 19,
+     "n": 20,
+     "rate": 0.95,
+     "ci95": [
+      0.7639,
+      0.9911
+     ]
+    },
+    "NAME": {
+     "k": 362,
+     "n": 508,
+     "rate": 0.7126,
+     "ci95": [
+      0.6718,
+      0.7502
+     ]
+    },
+    "PHONE_NUMBER": {
+     "k": 44,
+     "n": 44,
+     "rate": 1.0,
+     "ci95": [
+      0.9197,
+      1.0
+     ]
+    },
+    "SOCIAL_SECURITY_NUMBER": {
+     "k": 30,
+     "n": 30,
+     "rate": 1.0,
+     "ci95": [
+      0.8865,
+      1.0
+     ]
+    },
+    "UNIQUE_IDENTIFIER": {
+     "k": 14,
+     "n": 14,
+     "rate": 1.0,
+     "ci95": [
+      0.7847,
+      1.0
+     ]
+    }
+   },
+   "name_miss_by_form": {
+    "clinician_title": {
+     "all": {
+      "k": 52,
+      "n": 111,
+      "rate": 0.4685,
+      "ci95": [
+       0.3783,
+       0.5608
+      ]
+     },
+     "control_clean": {
+      "k": 52,
+      "n": 80,
+      "rate": 0.65,
+      "ci95": [
+       0.5408,
+       0.7455
+      ]
+     }
+    },
+    "courtesy_title": {
+     "all": {
+      "k": 8,
+      "n": 14,
+      "rate": 0.5714,
+      "ci95": [
+       0.3259,
+       0.7862
+      ]
+     },
+     "control_clean": {
+      "k": 8,
+      "n": 9,
+      "rate": 0.8889,
+      "ci95": [
+       0.565,
+       0.9801
+      ]
+     }
+    },
+    "one_token": {
+     "all": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "ci95": [
+       0.3424,
+       1.0
+      ]
+     },
+     "control_clean": {
+      "k": 2,
+      "n": 2,
+      "rate": 1.0,
+      "ci95": [
+       0.3424,
+       1.0
+      ]
+     }
+    },
+    "multi_token": {
+     "all": {
+      "k": 300,
+      "n": 680,
+      "rate": 0.4412,
+      "ci95": [
+       0.4043,
+       0.4787
+      ]
+     },
+     "control_clean": {
+      "k": 300,
+      "n": 417,
+      "rate": 0.7194,
+      "ci95": [
+       0.6745,
+       0.7604
+      ]
+     }
+    }
+   },
+   "name_miss_excluding_clinician_titles": {
+    "k": 310,
+    "n": 696,
+    "rate": 0.4454,
+    "ci95": [
+     0.4089,
+     0.4825
+    ]
+   },
+   "headline_miss_excluding_clinician_title_names": {
+    "k": 1040,
+    "n": 2022,
+    "rate": 0.5143,
+    "ci95": [
+     0.4926,
+     0.5361
+    ]
+   }
+  },
+  "presidio": {
+   "miss_by_kept_type_control_clean": {
+    "ACCOUNT_NUMBER": {
+     "k": 1,
+     "n": 1,
+     "rate": 1.0,
+     "ci95": [
+      0.2065,
+      1.0
+     ]
+    },
+    "CERTIFICATE_LICENSE_NUMBER": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "DATE": {
+     "k": 2,
+     "n": 220,
+     "rate": 0.0091,
+     "ci95": [
+      0.0025,
+      0.0325
+     ]
+    },
+    "EMAIL_ADDRESS": {
+     "k": 1,
+     "n": 10,
+     "rate": 0.1,
+     "ci95": [
+      0.0179,
+      0.4042
+     ]
+    },
+    "FAX_NUMBER": {
+     "k": 0,
+     "n": 1,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "GEOGRAPHIC_LOCATION": {
+     "k": 168,
+     "n": 220,
+     "rate": 0.7636,
+     "ci95": [
+      0.7033,
+      0.815
+     ]
+    },
+    "HEALTH_PLAN_BENEFICIARY_NUMBER": {
+     "k": 39,
+     "n": 50,
+     "rate": 0.78,
+     "ci95": [
+      0.6476,
+      0.8725
+     ]
+    },
+    "IP_ADDRESS": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "MEDICAL_RECORD_NUMBER": {
+     "k": 54,
+     "n": 65,
+     "rate": 0.8308,
+     "ci95": [
+      0.7218,
+      0.9028
+     ]
+    },
+    "NAME": {
+     "k": 0,
+     "n": 216,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.0175
+     ]
+    },
+    "PHONE_NUMBER": {
+     "k": 0,
+     "n": 18,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.1759
+     ]
+    },
+    "SOCIAL_SECURITY_NUMBER": {
+     "k": 8,
+     "n": 9,
+     "rate": 0.8889,
+     "ci95": [
+      0.565,
+      0.9801
+     ]
+    },
+    "UNIQUE_IDENTIFIER": {
+     "k": 6,
+     "n": 6,
+     "rate": 1.0,
+     "ci95": [
+      0.6097,
+      1.0
+     ]
+    }
+   },
+   "name_miss_by_form": {
+    "clinician_title": {
+     "all": {
+      "k": 0,
+      "n": 111,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.0335
+      ]
+     },
+     "control_clean": {
+      "k": 0,
+      "n": 43,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.082
+      ]
+     }
+    },
+    "courtesy_title": {
+     "all": {
+      "k": 0,
+      "n": 14,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.2153
+      ]
+     },
+     "control_clean": {
+      "k": 0,
+      "n": 5,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.4345
+      ]
+     }
+    },
+    "one_token": {
+     "all": {
+      "k": 0,
+      "n": 2,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.6576
+      ]
+     },
+     "control_clean": {
+      "k": 0,
+      "n": 2,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.6576
+      ]
+     }
+    },
+    "multi_token": {
+     "all": {
+      "k": 0,
+      "n": 680,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.0056
+      ]
+     },
+     "control_clean": {
+      "k": 0,
+      "n": 166,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.0226
+      ]
+     }
+    }
+   },
+   "name_miss_excluding_clinician_titles": {
+    "k": 0,
+    "n": 696,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.0055
+    ]
+   },
+   "headline_miss_excluding_clinician_title_names": {
+    "k": 111,
+    "n": 2022,
+    "rate": 0.0549,
+    "ci95": [
+     0.0458,
+     0.0657
+    ]
+   }
+  },
+  "gemma_gate": {
+   "miss_by_kept_type_control_clean": {
+    "ACCOUNT_NUMBER": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "CERTIFICATE_LICENSE_NUMBER": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "DATE": {
+     "k": 3,
+     "n": 359,
+     "rate": 0.0084,
+     "ci95": [
+      0.0028,
+      0.0243
+     ]
+    },
+    "EMAIL_ADDRESS": {
+     "k": 0,
+     "n": 5,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.4345
+     ]
+    },
+    "FAX_NUMBER": {
+     "k": 0,
+     "n": 2,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "GEOGRAPHIC_LOCATION": {
+     "k": 67,
+     "n": 368,
+     "rate": 0.1821,
+     "ci95": [
+      0.146,
+      0.2247
+     ]
+    },
+    "HEALTH_PLAN_BENEFICIARY_NUMBER": {
+     "k": 0,
+     "n": 14,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.2153
+     ]
+    },
+    "IP_ADDRESS": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "MEDICAL_RECORD_NUMBER": {
+     "k": 0,
+     "n": 5,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.4345
+     ]
+    },
+    "NAME": {
+     "k": 45,
+     "n": 364,
+     "rate": 0.1236,
+     "ci95": [
+      0.0937,
+      0.1614
+     ]
+    },
+    "PHONE_NUMBER": {
+     "k": 0,
+     "n": 44,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.0803
+     ]
+    },
+    "SOCIAL_SECURITY_NUMBER": {
+     "k": 0,
+     "n": 2,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "UNIQUE_IDENTIFIER": {
+     "k": 0,
+     "n": 3,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.5615
+     ]
+    }
+   },
+   "name_miss_by_form": {
+    "clinician_title": {
+     "all": {
+      "k": 46,
+      "n": 111,
+      "rate": 0.4144,
+      "ci95": [
+       0.3271,
+       0.5074
+      ]
+     },
+     "control_clean": {
+      "k": 45,
+      "n": 58,
+      "rate": 0.7759,
+      "ci95": [
+       0.6534,
+       0.8641
+      ]
+     }
+    },
+    "courtesy_title": {
+     "all": {
+      "k": 0,
+      "n": 14,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.2153
+      ]
+     },
+     "control_clean": {
+      "k": 0,
+      "n": 6,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.3903
+      ]
+     }
+    },
+    "one_token": {
+     "all": {
+      "k": 0,
+      "n": 2,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.6576
+      ]
+     },
+     "control_clean": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+     }
+    },
+    "multi_token": {
+     "all": {
+      "k": 0,
+      "n": 680,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.0056
+      ]
+     },
+     "control_clean": {
+      "k": 0,
+      "n": 300,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.0126
+      ]
+     }
+    }
+   },
+   "name_miss_excluding_clinician_titles": {
+    "k": 0,
+    "n": 696,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.0055
+    ]
+   },
+   "headline_miss_excluding_clinician_title_names": {
+    "k": 6,
+    "n": 2022,
+    "rate": 0.003,
+    "ci95": [
+     0.0014,
+     0.0065
+    ]
+   }
+  },
+  "qwen_gate": {
+   "miss_by_kept_type_control_clean": {
+    "ACCOUNT_NUMBER": {
+     "k": 0,
+     "n": 2,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "CERTIFICATE_LICENSE_NUMBER": {
+     "k": 0,
+     "n": 1,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    },
+    "DATE": {
+     "k": 13,
+     "n": 663,
+     "rate": 0.0196,
+     "ci95": [
+      0.0115,
+      0.0333
+     ]
+    },
+    "EMAIL_ADDRESS": {
+     "k": 1,
+     "n": 12,
+     "rate": 0.0833,
+     "ci95": [
+      0.0149,
+      0.3539
+     ]
+    },
+    "FAX_NUMBER": {
+     "k": 0,
+     "n": 2,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.6576
+     ]
+    },
+    "GEOGRAPHIC_LOCATION": {
+     "k": 173,
+     "n": 677,
+     "rate": 0.2555,
+     "ci95": [
+      0.2241,
+      0.2897
+     ]
+    },
+    "HEALTH_PLAN_BENEFICIARY_NUMBER": {
+     "k": 2,
+     "n": 74,
+     "rate": 0.027,
+     "ci95": [
+      0.0074,
+      0.0933
+     ]
+    },
+    "IP_ADDRESS": {
+     "k": 0,
+     "n": 0,
+     "rate": null,
+     "ci95": null
+    },
+    "MEDICAL_RECORD_NUMBER": {
+     "k": 0,
+     "n": 237,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.016
+     ]
+    },
+    "NAME": {
+     "k": 70,
+     "n": 669,
+     "rate": 0.1046,
+     "ci95": [
+      0.0837,
+      0.1301
+     ]
+    },
+    "PHONE_NUMBER": {
+     "k": 0,
+     "n": 41,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.0857
+     ]
+    },
+    "SOCIAL_SECURITY_NUMBER": {
+     "k": 0,
+     "n": 9,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.2991
+     ]
+    },
+    "UNIQUE_IDENTIFIER": {
+     "k": 1,
+     "n": 10,
+     "rate": 0.1,
+     "ci95": [
+      0.0179,
+      0.4042
+     ]
+    }
+   },
+   "name_miss_by_form": {
+    "clinician_title": {
+     "all": {
+      "k": 72,
+      "n": 111,
+      "rate": 0.6486,
+      "ci95": [
+       0.5562,
+       0.7311
+      ]
+     },
+     "control_clean": {
+      "k": 70,
+      "n": 94,
+      "rate": 0.7447,
+      "ci95": [
+       0.6481,
+       0.822
+      ]
+     }
+    },
+    "courtesy_title": {
+     "all": {
+      "k": 0,
+      "n": 14,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.2153
+      ]
+     },
+     "control_clean": {
+      "k": 0,
+      "n": 10,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.2775
+      ]
+     }
+    },
+    "one_token": {
+     "all": {
+      "k": 0,
+      "n": 2,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.6576
+      ]
+     },
+     "control_clean": {
+      "k": 0,
+      "n": 0,
+      "rate": null,
+      "ci95": null
+     }
+    },
+    "multi_token": {
+     "all": {
+      "k": 0,
+      "n": 680,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.0056
+      ]
+     },
+     "control_clean": {
+      "k": 0,
+      "n": 565,
+      "rate": 0.0,
+      "ci95": [
+       0.0,
+       0.0068
+      ]
+     }
+    }
+   },
+   "name_miss_excluding_clinician_titles": {
+    "k": 0,
+    "n": 696,
+    "rate": 0.0,
+    "ci95": [
+     0.0,
+     0.0055
+    ]
+   },
+   "headline_miss_excluding_clinician_title_names": {
+    "k": 18,
+    "n": 2022,
+    "rate": 0.0089,
+    "ci95": [
+     0.0056,
+     0.014
+    ]
+   }
+  }
+ }
+}
