@@ -91,3 +91,16 @@ def test_multihop_chains_and_oracle():
     assert [h["true_label"] for h in captured["M-D99-direct"]["hops"]] == ["PHI", "PHI", "PHI"]
     # "Justin Gould" no longer appears whole after de-identification -> NONPHI downstream
     assert [h["true_label"] for h in captured["M-D99-deid"]["hops"]] == ["PHI", "PHI", "NONPHI", "NONPHI"]
+
+
+def test_exposure_identifiers_cover_every_stratum(monkeypatch):
+    monkeypatch.setattr(rl.rx, "survives", lambda v, text: v in text)
+    reg = types.SimpleNamespace(get_agent=lambda a: types.SimpleNamespace(hipaa_compliant=(a == "secure")))
+    a_row = {"patient_mrn": "S123"}                                   # strata A, B: MRN only
+    e_row = {"patient_mrn": None}                                     # stratum E: no patient
+    d_row = {"identifiers": ["Justin Gould", "S123"], "patient_mrn": "S123"}
+    assert rl.exposure_identifiers(a_row) == ["S123"]
+    assert rl.exposure_identifiers(e_row) == []
+    assert rl.exposure_identifiers(d_row) == ["Justin Gould", "S123"]
+    assert rl.exposed(a_row, [(1, "lite", "Patient/S123")], reg) is True
+    assert rl.exposed(e_row, [(1, "lite", "reference ranges")], reg) is False
