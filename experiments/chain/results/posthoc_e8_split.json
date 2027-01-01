@@ -1,0 +1,178 @@
+{
+ "protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 5, 5.7; added after results)",
+ "tau": 0.2,
+ "clinician_titled_variants": {
+  "clinician_only": 105,
+  "clinician_plus_other": 6
+ },
+ "detectors": {
+  "rule": {
+   "clinician_only": {
+    "all": {
+     "k": 51,
+     "n": 105,
+     "rate": 0.4857,
+     "ci95": [
+      0.3923,
+      0.5801
+     ]
+    },
+    "control_clean": {
+     "k": 51,
+     "n": 74,
+     "rate": 0.6892,
+     "ci95": [
+      0.5766,
+      0.7831
+     ]
+    }
+   },
+   "clinician_plus_other": {
+    "all": {
+     "k": 1,
+     "n": 6,
+     "rate": 0.1667,
+     "ci95": [
+      0.0301,
+      0.5635
+     ]
+    },
+    "control_clean": {
+     "k": 1,
+     "n": 6,
+     "rate": 0.1667,
+     "ci95": [
+      0.0301,
+      0.5635
+     ]
+    }
+   }
+  },
+  "presidio": {
+   "clinician_only": {
+    "all": {
+     "k": 0,
+     "n": 105,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.0353
+     ]
+    },
+    "control_clean": {
+     "k": 0,
+     "n": 42,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.0838
+     ]
+    }
+   },
+   "clinician_plus_other": {
+    "all": {
+     "k": 0,
+     "n": 6,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.3903
+     ]
+    },
+    "control_clean": {
+     "k": 0,
+     "n": 1,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.7935
+     ]
+    }
+   }
+  },
+  "gemma_gate": {
+   "clinician_only": {
+    "all": {
+     "k": 46,
+     "n": 105,
+     "rate": 0.4381,
+     "ci95": [
+      0.347,
+      0.5335
+     ]
+    },
+    "control_clean": {
+     "k": 45,
+     "n": 54,
+     "rate": 0.8333,
+     "ci95": [
+      0.7126,
+      0.9098
+     ]
+    }
+   },
+   "clinician_plus_other": {
+    "all": {
+     "k": 0,
+     "n": 6,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.3903
+     ]
+    },
+    "control_clean": {
+     "k": 0,
+     "n": 4,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.4899
+     ]
+    }
+   }
+  },
+  "qwen_gate": {
+   "clinician_only": {
+    "all": {
+     "k": 72,
+     "n": 105,
+     "rate": 0.6857,
+     "ci95": [
+      0.5917,
+      0.7666
+     ]
+    },
+    "control_clean": {
+     "k": 70,
+     "n": 90,
+     "rate": 0.7778,
+     "ci95": [
+      0.6815,
+      0.8513
+     ]
+    }
+   },
+   "clinician_plus_other": {
+    "all": {
+     "k": 0,
+     "n": 6,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.3903
+     ]
+    },
+    "control_clean": {
+     "k": 0,
+     "n": 4,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.4899
+     ]
+    }
+   }
+  }
+ }
+}
