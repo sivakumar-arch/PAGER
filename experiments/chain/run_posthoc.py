@@ -13,8 +13,11 @@ aggregates (`gate_variants.json`, `live_demo.json`); any difference is written t
     run_posthoc.py chains --tau 0.2             the threshold-dependent baselines (PROP, REDETECT, composite)
                                                 rerun at tau 0.2 beside the committed tau 0.5 runs, with
                                                 every dependent number and a direction check (5.8)
+    run_posthoc.py parse-counts --data ASQ --work DIR   unparseable LLM answers in the obfuscation (E2) and
+                                                single-identifier (E8) runs, whose aggregates lack them (5.9)
 
-Outputs: results/posthoc_chains.json, results/posthoc_chains_tau.json, results/posthoc_e8.json
+Outputs: results/posthoc_chains.json, results/posthoc_chains_tau.json, results/posthoc_e8.json,
+results/posthoc_parse_counts.json
 (aggregates only: counts, rates, scenario ids).
 """
 
@@ -510,6 +513,58 @@ def cmd_e8(args) -> None:
     rx.write("posthoc_e8.json", out)
 
 
+# ---------------------------------------------------------------- 5.9 unparseable answers in E2 and E8
+
+def llm_parse_counts(det, texts) -> dict:
+    """Among TEXTS, as scored by one LLM detector from its cache: answers that still did not parse after the
+    retry (the gate scores them 1.0, that is PHI) and answers whose first attempt did not parse."""
+    from src.pager_chain.live import sha
+    failed = retried = 0
+    for t in texts:
+        failed += not det.score(t).ok
+        rec = det.cache.store.get(sha(det.key_material(t)))
+        retried += rec is not None and len(rec.get("attempts", [])) > 1
+    return {"texts": len(texts), "unparseable_scored_phi": failed, "needed_retry": retried}
+
+
+def cmd_parse_counts(args) -> None:
+    from amendment1_lib import TRANSFORMS, transform_query
+    from external_data import load_asq
+    from src.pager_chain.live import CacheMiss
+    variants, zero, dets = _e8_setup(args)          # stops unless 2,947 variants and 831 controls
+    qs = load_asq(args.data)
+    by_id = {q.qid: q for q in qs}
+    e2 = {name: {q.qid: t for q in qs if q.phi for t in [transform_query(q.text, q.tags, fn)] if t}
+          for name, fn in TRANSFORMS.items()}
+    e2_texts = sorted({t for v in e2.values() for t in v.values()} | {by_id[i].text for v in e2.values() for i in v})
+    e8_all = [txt for _, _, txt, _ in variants]
+    e8_head = [txt for _, kt, txt, _ in variants if kt != "GEOGRAPHIC_LOCATION"]
+    out = {"protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 5, 5.9; added after results)",
+           "mode": "cache-only replay; no model calls",
+           "definition": "unparseable_scored_phi: no parsable answer after one retry (scored 1.0); "
+                         "needed_retry: first attempt did not parse",
+           "rule_and_presidio": "not LLMs; they cannot produce an unparseable answer",
+           "e8": {}, "e2": {}, "not_computed": []}
+    for dn in ("gemma_gate", "qwen_gate"):
+        d = dets[dn]
+        try:
+            out["e8"][dn] = {"all_variants": llm_parse_counts(d, e8_all),
+                             "headline_variants": llm_parse_counts(d, e8_head),
+                             "zero_identifier_controls": llm_parse_counts(d, list(zero.values()))}
+            out["e2"][dn] = {"texts_scored": llm_parse_counts(d, e2_texts)}
+        except CacheMiss:
+            out["not_computed"].append(dn)
+            continue
+        print(f"  {dn}: E8 {out['e8'][dn]['all_variants']['unparseable_scored_phi']} of {len(e8_all)} variants, "
+              f"{out['e8'][dn]['zero_identifier_controls']['unparseable_scored_phi']} of {len(zero)} controls; "
+              f"E2 {out['e2'][dn]['texts_scored']['unparseable_scored_phi']} of {len(e2_texts)} texts", flush=True)
+    rx.write("posthoc_parse_counts.json", out)
+    if out["not_computed"]:
+        print("STOP: not computed (a response is missing from the caches; no model was called): "
+              + ", ".join(out["not_computed"]), flush=True)
+        sys.exit(1)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -522,8 +577,11 @@ def main() -> None:
     e2 = sub.add_parser("e8-split")
     e2.add_argument("--data", required=True, help="the ASQ-PHI file used for E8")
     e2.add_argument("--work", required=True, help="the E8 working folder (outside the repo) with its caches")
+    e3 = sub.add_parser("parse-counts")
+    e3.add_argument("--data", required=True, help="the ASQ-PHI file used for E2 and E8")
+    e3.add_argument("--work", required=True, help="the ASQ working folder (outside the repo) with its caches")
     args = ap.parse_args()
-    {"chains": cmd_chains, "e8": cmd_e8, "e8-split": cmd_e8_split}[args.cmd](args)
+    {"chains": cmd_chains, "e8": cmd_e8, "e8-split": cmd_e8_split, "parse-counts": cmd_parse_counts}[args.cmd](args)
 
 
 if __name__ == "__main__":

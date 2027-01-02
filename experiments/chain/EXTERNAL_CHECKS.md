@@ -366,3 +366,13 @@ The "Why" paragraph of Amendment 3 reads as if one of the eleven Part A combinat
 **Primary comparison afterwards.** All systems at the same threshold, tau 0.2, are the primary comparison in the paper. This covers the main-text chain tables and the detector-decision counts in the abstract, the introduction and Section 3. The committed tau 0.5 results are reported beside them in the appendix, labelled as the runs at the harness default threshold.
 
 **Expectations stated before running.** False allows of the three baselines at tau 0.2 are at most those at tau 0.5. Some hop-1 record reads by non-compliant agents on P0 and PB may disappear, where the request now scores as PHI. False denials and over-restriction may rise. The composite's detector decisions (142 on the gate set, 83 on Set B) may fall, if chains end earlier. The paper's statement that the composite was as safe as SRC is not expected to change.
+
+### Amendment 5, addendum 5.9 (2 Jan 2027, before running): unparseable answers in E2 and E8
+
+**Status when written.** Seen: every result, including addendum 5.8 (`e44adda`). Written and committed before the count below. Requested by the mock reviewer in the round 3 review of the paper.
+
+**Why.** An LLM answer that does not parse after one retry scores 1.0, that is, PHI, so it can only lower a miss rate and raise a false-positive rate. The protocol counts such answers, and every other aggregate records them (all zero). The aggregates of the obfuscation run (E2, `asq_robust_aggregate.json`) and the single-identifier run (E8, `asq_single_aggregate.json`) do not.
+
+**What is counted.** For each LLM detector in those runs (Gemma and Qwen with the gate prompt), over exactly the texts each run scored, rebuilt from the ASQ-PHI file with the committed construction code (the count stops unless E8 again has 2,947 variants and 831 controls): answers that still did not parse after the retry, and answers whose first attempt did not parse. E8 is reported for all variants, headline variants and controls; E2 for all texts it scored. Presidio and the rule-based detector are not LLMs and cannot produce such answers. Cache-only: no model is called, and a missing record stops the count. Command: `run_posthoc.py parse-counts --data ASQ --work DIR`. Output: `results/posthoc_parse_counts.json`.
+
+**Use.** Reported in the paper beside the other counts. Expected: zero, as everywhere else. If any are found, the paper gives the count by group and states that each one is counted as a flag, so it can only have lowered the affected miss rates and raised the affected false-positive rates.

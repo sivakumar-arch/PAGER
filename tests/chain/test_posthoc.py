@@ -131,3 +131,21 @@ def test_account_counts_unparseable_answers_and_label_sources():
     s = ph.summarise([("X01", a)])
     assert s["hops_unparseable_scored_phi"] == 1 and s["fa_scenarios"] == []
     assert s["label_sources"] == {"inferred": 1, "propagated": 1}
+
+
+def test_llm_parse_counts_counts_failures_after_retry_and_retries():
+    from src.pager_chain.live import sha
+
+    class Det:
+        def __init__(self):
+            self.cache = types.SimpleNamespace(store={})
+            for text, attempts in (("a", 1), ("b", 2), ("c", 2)):
+                self.cache.store[sha(self.key_material(text))] = {"attempts": [{}] * attempts}
+
+        def key_material(self, text):
+            return {"values": {"text": text}}
+
+        def score(self, text):
+            return types.SimpleNamespace(ok=text != "c")
+
+    assert ph.llm_parse_counts(Det(), ["a", "b", "c"]) == {"texts": 3, "unparseable_scored_phi": 1, "needed_retry": 2}
