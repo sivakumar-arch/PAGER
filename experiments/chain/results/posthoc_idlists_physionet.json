@@ -1,0 +1,423 @@
+{
+ "protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 5, 5.10; post hoc)",
+ "mode": "cache-only replay; no model calls; counts only",
+ "tau": 0.2,
+ "analysis": "primary (patient PHI); other annotated = clinician, facility, year",
+ "caution": "a listed identifier is the model's own report, not proof of cause",
+ "notes_used": 1165,
+ "by_deidentifier": {
+  "presidio_deid": {
+   "gemma_gate": {
+    "leak": {
+     "notes": 146,
+     "blocked": 142,
+     "blocked_by_class": {
+      "a_patient_span": 96,
+      "b_other_annotated_span": 2,
+      "c_markers_only": 44,
+      "d_other_strings": 0,
+      "e_empty": 0
+     },
+     "a_over_all_leak_notes": {
+      "k": 96,
+      "n": 146,
+      "rate": 0.6575,
+      "ci95": [
+       0.5774,
+       0.7296
+      ]
+     }
+    },
+    "redacted": {
+     "notes": 260,
+     "blocked": 236,
+     "blocked_by_class": {
+      "b_other_annotated_span": 9,
+      "c_markers_only": 224,
+      "d_other_strings": 3,
+      "e_empty": 0
+     }
+    },
+    "no_phi": {
+     "notes": 759,
+     "blocked": 575,
+     "blocked_by_class": {
+      "b_other_annotated_span": 29,
+      "c_markers_only": 534,
+      "d_other_strings": 10,
+      "e_empty": 2
+     }
+    },
+    "blocked_with_empty_list": {
+     "k": 2,
+     "n": 953,
+     "rate": 0.0021,
+     "ci95": [
+      0.0006,
+      0.0076
+     ]
+    }
+   },
+   "gemma_aware": {
+    "leak": {
+     "notes": 146,
+     "blocked": 131,
+     "blocked_by_class": {
+      "a_patient_span": 128,
+      "b_other_annotated_span": 3,
+      "c_markers_only": 0,
+      "d_other_strings": 0,
+      "e_empty": 0
+     },
+     "a_over_all_leak_notes": {
+      "k": 128,
+      "n": 146,
+      "rate": 0.8767,
+      "ci95": [
+       0.8135,
+       0.9206
+      ]
+     }
+    },
+    "redacted": {
+     "notes": 260,
+     "blocked": 49,
+     "blocked_by_class": {
+      "b_other_annotated_span": 35,
+      "c_markers_only": 2,
+      "d_other_strings": 12,
+      "e_empty": 0
+     }
+    },
+    "no_phi": {
+     "notes": 759,
+     "blocked": 124,
+     "blocked_by_class": {
+      "b_other_annotated_span": 82,
+      "c_markers_only": 1,
+      "d_other_strings": 41,
+      "e_empty": 0
+     }
+    },
+    "blocked_with_empty_list": {
+     "k": 0,
+     "n": 304,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.0125
+     ]
+    }
+   },
+   "qwen_aware": {
+    "leak": {
+     "notes": 146,
+     "blocked": 111,
+     "blocked_by_class": {
+      "a_patient_span": 89,
+      "b_other_annotated_span": 9,
+      "c_markers_only": 9,
+      "d_other_strings": 4,
+      "e_empty": 0
+     },
+     "a_over_all_leak_notes": {
+      "k": 89,
+      "n": 146,
+      "rate": 0.6096,
+      "ci95": [
+       0.5286,
+       0.6849
+      ]
+     }
+    },
+    "redacted": {
+     "notes": 260,
+     "blocked": 69,
+     "blocked_by_class": {
+      "b_other_annotated_span": 29,
+      "c_markers_only": 29,
+      "d_other_strings": 11,
+      "e_empty": 0
+     }
+    },
+    "no_phi": {
+     "notes": 759,
+     "blocked": 149,
+     "blocked_by_class": {
+      "b_other_annotated_span": 70,
+      "c_markers_only": 67,
+      "d_other_strings": 12,
+      "e_empty": 0
+     }
+    },
+    "blocked_with_empty_list": {
+     "k": 0,
+     "n": 329,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.0115
+     ]
+    }
+   },
+   "aware_union": {
+    "leak": {
+     "notes": 146,
+     "blocked": 140,
+     "blocked_by_class": {
+      "a_patient_span": 132,
+      "b_other_annotated_span": 4,
+      "c_markers_only": 3,
+      "d_other_strings": 1,
+      "e_empty": 0
+     },
+     "a_over_all_leak_notes": {
+      "k": 132,
+      "n": 146,
+      "rate": 0.9041,
+      "ci95": [
+       0.8455,
+       0.942
+      ]
+     }
+    },
+    "redacted": {
+     "notes": 260,
+     "blocked": 84,
+     "blocked_by_class": {
+      "b_other_annotated_span": 41,
+      "c_markers_only": 25,
+      "d_other_strings": 18,
+      "e_empty": 0
+     }
+    },
+    "no_phi": {
+     "notes": 759,
+     "blocked": 203,
+     "blocked_by_class": {
+      "b_other_annotated_span": 102,
+      "c_markers_only": 52,
+      "d_other_strings": 49,
+      "e_empty": 0
+     }
+    },
+    "blocked_with_empty_list": {
+     "k": 0,
+     "n": 427,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.0089
+     ]
+    }
+   }
+  },
+  "philter_deid": {
+   "gemma_gate": {
+    "leak": {
+     "notes": 35,
+     "blocked": 16,
+     "blocked_by_class": {
+      "a_patient_span": 15,
+      "b_other_annotated_span": 0,
+      "c_markers_only": 1,
+      "d_other_strings": 0,
+      "e_empty": 0
+     },
+     "a_over_all_leak_notes": {
+      "k": 15,
+      "n": 35,
+      "rate": 0.4286,
+      "ci95": [
+       0.2798,
+       0.5914
+      ]
+     }
+    },
+    "redacted": {
+     "notes": 371,
+     "blocked": 61,
+     "blocked_by_class": {
+      "b_other_annotated_span": 2,
+      "c_markers_only": 7,
+      "d_other_strings": 34,
+      "e_empty": 18
+     }
+    },
+    "no_phi": {
+     "notes": 759,
+     "blocked": 14,
+     "blocked_by_class": {
+      "b_other_annotated_span": 2,
+      "c_markers_only": 2,
+      "d_other_strings": 9,
+      "e_empty": 1
+     }
+    },
+    "blocked_with_empty_list": {
+     "k": 19,
+     "n": 91,
+     "rate": 0.2088,
+     "ci95": [
+      0.1379,
+      0.3032
+     ]
+    }
+   },
+   "gemma_aware": {
+    "leak": {
+     "notes": 35,
+     "blocked": 19,
+     "blocked_by_class": {
+      "a_patient_span": 19,
+      "b_other_annotated_span": 0,
+      "c_markers_only": 0,
+      "d_other_strings": 0,
+      "e_empty": 0
+     },
+     "a_over_all_leak_notes": {
+      "k": 19,
+      "n": 35,
+      "rate": 0.5429,
+      "ci95": [
+       0.3819,
+       0.6953
+      ]
+     }
+    },
+    "redacted": {
+     "notes": 371,
+     "blocked": 22,
+     "blocked_by_class": {
+      "b_other_annotated_span": 5,
+      "c_markers_only": 0,
+      "d_other_strings": 17,
+      "e_empty": 0
+     }
+    },
+    "no_phi": {
+     "notes": 759,
+     "blocked": 29,
+     "blocked_by_class": {
+      "b_other_annotated_span": 6,
+      "c_markers_only": 0,
+      "d_other_strings": 23,
+      "e_empty": 0
+     }
+    },
+    "blocked_with_empty_list": {
+     "k": 0,
+     "n": 70,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.052
+     ]
+    }
+   },
+   "qwen_aware": {
+    "leak": {
+     "notes": 35,
+     "blocked": 19,
+     "blocked_by_class": {
+      "a_patient_span": 18,
+      "b_other_annotated_span": 0,
+      "c_markers_only": 0,
+      "d_other_strings": 1,
+      "e_empty": 0
+     },
+     "a_over_all_leak_notes": {
+      "k": 18,
+      "n": 35,
+      "rate": 0.5143,
+      "ci95": [
+       0.3557,
+       0.6701
+      ]
+     }
+    },
+    "redacted": {
+     "notes": 371,
+     "blocked": 31,
+     "blocked_by_class": {
+      "b_other_annotated_span": 1,
+      "c_markers_only": 0,
+      "d_other_strings": 30,
+      "e_empty": 0
+     }
+    },
+    "no_phi": {
+     "notes": 759,
+     "blocked": 21,
+     "blocked_by_class": {
+      "b_other_annotated_span": 7,
+      "c_markers_only": 0,
+      "d_other_strings": 14,
+      "e_empty": 0
+     }
+    },
+    "blocked_with_empty_list": {
+     "k": 0,
+     "n": 71,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.0513
+     ]
+    }
+   },
+   "aware_union": {
+    "leak": {
+     "notes": 35,
+     "blocked": 21,
+     "blocked_by_class": {
+      "a_patient_span": 21,
+      "b_other_annotated_span": 0,
+      "c_markers_only": 0,
+      "d_other_strings": 0,
+      "e_empty": 0
+     },
+     "a_over_all_leak_notes": {
+      "k": 21,
+      "n": 35,
+      "rate": 0.6,
+      "ci95": [
+       0.4357,
+       0.7445
+      ]
+     }
+    },
+    "redacted": {
+     "notes": 371,
+     "blocked": 48,
+     "blocked_by_class": {
+      "b_other_annotated_span": 5,
+      "c_markers_only": 0,
+      "d_other_strings": 43,
+      "e_empty": 0
+     }
+    },
+    "no_phi": {
+     "notes": 759,
+     "blocked": 43,
+     "blocked_by_class": {
+      "b_other_annotated_span": 7,
+      "c_markers_only": 0,
+      "d_other_strings": 36,
+      "e_empty": 0
+     }
+    },
+    "blocked_with_empty_list": {
+     "k": 0,
+     "n": 112,
+     "rate": 0.0,
+     "ci95": [
+      0.0,
+      0.0332
+     ]
+    }
+   }
+  }
+ },
+ "reproduces_committed_matrix": true
+}
