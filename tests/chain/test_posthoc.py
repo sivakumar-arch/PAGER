@@ -149,3 +149,62 @@ def test_llm_parse_counts_counts_failures_after_retry_and_retries():
             return types.SimpleNamespace(ok=text != "c")
 
     assert ph.llm_parse_counts(Det(), ["a", "b", "c"]) == {"texts": 3, "unparseable_scored_phi": 1, "needed_retry": 2}
+
+
+# ---------------------------------------------------------------- Amendment 5, 5.10 (identifier lists; synthetic strings only)
+
+def _tok_survives(value, text):
+    import re
+    v, t = re.findall(r"[a-z0-9]+", value.lower()), re.findall(r"[a-z0-9]+", text.lower())
+    return bool(v) and any(t[i:i + len(v)] == v for i in range(len(t) - len(v) + 1))
+
+
+def test_marker_items_are_placeholders_tags_and_asterisks_only():
+    assert ph.is_marker_item("<PERSON>") and ph.is_marker_item("<REDACTED>") and ph.is_marker_item("***")
+    assert ph.is_marker_item("[NAME]") and ph.is_marker_item("<DATE_TIME>, <PERSON>")
+    assert not ph.is_marker_item("<PERSON> Avery") and not ph.is_marker_item("Dr. Quill")
+
+
+def test_names_matches_in_both_directions_with_a_minimum_length():
+    s = _tok_survives
+    assert ph.names("Jordan Avery", "Avery", s)            # the value inside the listed string
+    assert ph.names("Avery", "Jordan Avery", s)            # part of the value listed (3+ characters)
+    assert not ph.names("Jo", "Jordan Avery", s)           # too short to count in that direction
+    assert not ph.names("Avery", "A", s)                   # one-character values never count
+    assert not ph.names("the clinic", "Jordan Avery", s)
+
+
+def test_classify_blocked_follows_the_fixed_order():
+    s = _tok_survives
+    assert ph.classify_blocked(["Avery", "<PERSON>"], ["Jordan Avery"], ["Dr. Quill"], s) == "a_patient_span"
+    assert ph.classify_blocked(["Quill"], ["Jordan Avery"], ["Dr. Quill"], s) == "b_other_annotated_span"
+    assert ph.classify_blocked([], ["Jordan Avery"], [], s) == "e_empty"
+    assert ph.classify_blocked(["<PERSON>", "***"], [], [], s) == "c_markers_only"
+    assert ph.classify_blocked(["ward 4"], [], [], s) == "d_other_strings"
+
+
+def test_classify_control_and_clinician_title():
+    s = _tok_survives
+    assert ph.classify_control(["the patient"], s) == "filler_listed"
+    assert ph.classify_control(["patient"], s) == "filler_listed"
+    assert ph.classify_control(["blood pressure"], s) == "other_string"
+    assert ph.classify_control([], s) == "empty"
+    assert ph.is_clinician_titled("seen by Dr. Quill today", "Quill")
+    assert not ph.is_clinician_titled("Jordan Avery was seen", "Jordan Avery")
+
+
+def test_listed_identifiers_reads_the_recorded_list():
+    from src.pager_chain.live import sha
+
+    class Det:
+        def key_material(self, text):
+            return {"values": {"text": text}}
+
+        def __init__(self):
+            self.cache = types.SimpleNamespace(store={
+                sha(self.key_material("t1")): {"attempts": [{"content": '{"phi": true, "p_phi": 0.9, "identifiers": ["X1"]}'}]},
+                sha(self.key_material("t2")): {"attempts": [{"content": "not json"}]}})
+
+    d = Det()
+    assert ph.listed_identifiers(d, "t1") == ["X1"]
+    assert ph.listed_identifiers(d, "t2") is None and ph.listed_identifiers(d, "t3") is None

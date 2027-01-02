@@ -15,9 +15,14 @@ aggregates (`gate_variants.json`, `live_demo.json`); any difference is written t
                                                 every dependent number and a direction check (5.8)
     run_posthoc.py parse-counts --data ASQ --work DIR   unparseable LLM answers in the obfuscation (E2) and
                                                 single-identifier (E8) runs, whose aggregates lack them (5.9)
+    run_posthoc.py id-lists-e8 --data ASQ --work DIR    what the LLM detectors listed on flagged controls and
+                                                name variants of ASQ-PHI-Single (5.10)
+    run_posthoc.py id-lists-physionet --data D --work W [--gold G]   what the LLM verifiers listed on
+                                                blocked PhysioNet notes, counts only (5.10)
 
 Outputs: results/posthoc_chains.json, results/posthoc_chains_tau.json, results/posthoc_e8.json,
-results/posthoc_parse_counts.json
+results/posthoc_parse_counts.json, results/posthoc_idlists_e8.json,
+results/posthoc_idlists_physionet.json
 (aggregates only: counts, rates, scenario ids).
 """
 
@@ -565,6 +570,220 @@ def cmd_parse_counts(args) -> None:
         sys.exit(1)
 
 
+# ---------------------------------------------------------------- 5.10 identifier lists
+
+TAU_LIST = 0.2
+_PLACEHOLDER = re.compile(r"<[^<>]{1,40}>|\[[A-Z_ ]{2,40}\]|\*+")
+E8_FILLERS = ("the patient", "recently", "the clinic", "the clinic line", "their email", "their record number")
+
+
+def alnum(s: str) -> int:
+    return sum(ch.isalnum() for ch in s)
+
+
+def is_marker_item(item: str) -> bool:
+    """A listed string that is only placeholders or markers: nothing alphanumeric is left once every
+    <...> placeholder, [UPPER_CASE] tag and run of asterisks is removed (5.10)."""
+    return alnum(_PLACEHOLDER.sub("", item)) == 0
+
+
+def names(item: str, value: str, survives=None) -> bool:
+    """A listed string names a reference value (5.10): the value survives in the listed string under the frozen
+    residual rule, or the listed string (at least 3 letters or digits) survives in the value."""
+    survives = survives or rx.survives
+    if len(value) <= 1 or not item.strip():
+        return False
+    return bool(survives(value, item)) or (alnum(item) >= 3 and bool(survives(item, value)))
+
+
+def classify_blocked(items: list, patient_values: list, other_values: list, survives=None) -> str:
+    """Class of a blocked note from the verifier's list (5.10), in this order: a patient span named; another
+    annotated span named; empty list; markers only; other strings."""
+    items = [i for i in (items or []) if isinstance(i, str) and i.strip()]
+    if any(names(i, v, survives) for i in items for v in patient_values):
+        return "a_patient_span"
+    if any(names(i, v, survives) for i in items for v in other_values):
+        return "b_other_annotated_span"
+    if not items:
+        return "e_empty"
+    if all(is_marker_item(i) for i in items):
+        return "c_markers_only"
+    return "d_other_strings"
+
+
+def classify_control(items: list, survives=None) -> str:
+    """A flagged zero-identifier control: a filler phrase listed, other strings only, or an empty list (5.10)."""
+    items = [i for i in (items or []) if isinstance(i, str) and i.strip()]
+    if not items:
+        return "empty"
+    if any(names(i, f, survives) for i in items for f in E8_FILLERS):
+        return "filler_listed"
+    return "other_string"
+
+
+def is_clinician_titled(text: str, value: str) -> bool:
+    """The title rule of 5.5 for one kept name."""
+    i = text.find(value)
+    before = text[max(0, i - 12):i] if i >= 0 else ""
+    return bool(CLINICIAN_TITLE.search(before) or CLINICIAN_TITLE.search(value.split()[0] + " "))
+
+
+def listed_identifiers(det, text: str) -> list | None:
+    """The identifier list of the recorded answer for TEXT (None if no parsable answer is recorded)."""
+    from src.pager_chain.live import sha
+    rec = det.cache.store.get(sha(det.key_material(text)))
+    if rec is None or not rec.get("attempts"):
+        return None
+    try:
+        obj = json.loads(rec["attempts"][-1]["content"])
+    except (json.JSONDecodeError, TypeError, KeyError):
+        return None
+    ids = obj.get("identifiers") if isinstance(obj, dict) else None
+    return [x for x in ids if isinstance(x, str)] if isinstance(ids, list) else None
+
+
+def cmd_id_lists_e8(args) -> None:
+    from src.pager_chain.live import CacheMiss
+    variants, zero, dets = _e8_setup(args)
+    out = {"protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 5, 5.10; post hoc)",
+           "mode": "cache-only replay; no model calls", "tau": TAU_LIST,
+           "caution": "a listed identifier is the model's own report, not proof of cause",
+           "controls": {}, "name_variants": {}, "flagged_with_empty_list": {}, "not_computed": []}
+    names_v = [(txt, vals) for _, kt, txt, vals in variants if kt == "NAME"]
+    for dn in ("gemma_gate", "qwen_gate"):
+        d = dets[dn]
+        try:
+            flagged_c = [z for z in zero.values() if d.score(z).score >= TAU_LIST]
+            lists_c = [listed_identifiers(d, z) for z in flagged_c]
+            cls = Counter(classify_control(li) for li in lists_c)
+            top = Counter(" ".join(i.lower().split())[:60] for li in lists_c for i in (li or []) if i.strip())
+            out["controls"][dn] = {"n": len(zero), "flagged": len(flagged_c),
+                                   "by_class": {k: cls.get(k, 0) for k in ("filler_listed", "other_string", "empty")},
+                                   "top_listed_items": [[k, v] for k, v in top.most_common(20)]}
+            groups = {"untitled": [], "clinician_plus_other": [], "clinician_only": []}
+            for txt, vals in names_v:
+                titled = [is_clinician_titled(txt, v) for v in vals]
+                if not any(titled):
+                    groups["untitled"].append((txt, vals))
+                elif all(titled):
+                    groups["clinician_only"].append((txt, vals))
+                else:
+                    groups["clinician_plus_other"].append((txt, [v for v, t in zip(vals, titled) if not t]))
+            res, empty_flagged, all_flagged = {}, 0, len(flagged_c)
+            empty_flagged += sum(1 for li in lists_c if not li)
+            for g, items in groups.items():
+                fl = [(txt, vals) for txt, vals in items if d.score(txt).score >= TAU_LIST]
+                lists = [(listed_identifiers(d, txt), vals) for txt, vals in fl]
+                all_flagged += len(fl)
+                empty_flagged += sum(1 for li, _ in lists if not li)
+                res[g] = {"n": len(items), "flagged": len(fl),
+                          "flagged_kept_name_listed": sum(any(names(i, v) for i in (li or []) for v in vals)
+                                                          for li, vals in lists)}
+            res["without_clinician_title"] = {k: res["untitled"][k] + res["clinician_plus_other"][k]
+                                              for k in ("n", "flagged", "flagged_kept_name_listed")}
+            out["name_variants"][dn] = res
+            out["flagged_with_empty_list"][dn] = rx.rate(empty_flagged, all_flagged)
+        except CacheMiss:
+            out["not_computed"].append(dn)
+            continue
+        r = out["name_variants"][dn]
+        print(f"  {dn}: controls flagged {out['controls'][dn]['flagged']}, {out['controls'][dn]['by_class']}; "
+              f"names without title {r['without_clinician_title']}; clinician only {r['clinician_only']}", flush=True)
+    rx.write("posthoc_idlists_e8.json", out)
+    if out["not_computed"]:
+        print("STOP: not computed (a record is missing; no model was called): " + ", ".join(out["not_computed"]))
+        sys.exit(1)
+
+
+def cmd_id_lists_physionet(args) -> None:
+    """Counts only: no string from a note is written, printed or logged."""
+    from external_data import load_physionet, sample_notes
+    from gold_data import gold_for_notes, load_deid, load_phrase_types, load_res_offsets, norm_key, normalise_masks
+    from src.pager_chain.live import CacheMiss, JsonlCache, LivePresidio
+    work = rx.check_outside_repo(Path(args.work).expanduser())
+    sample = sample_notes(load_physionet(args.data))
+    g = Path(args.gold).expanduser()
+    gold, _ = gold_for_notes(load_res_offsets(args.data), load_deid(g / "id.deid"), load_phrase_types(g / "id-phi.phrase"))
+    used = [n for n in sample if norm_key(n.key) in gold]
+    f_out = {}
+    for line in (work / "philter_deid_out.jsonl").read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            o = json.loads(line)
+            f_out[o["key"]] = o["output"]
+    pres = LivePresidio(JsonlCache(work / "presidio.jsonl", mode="replay"))
+    dets = {n: rx.llm(m, pr, JsonlCache(work / f"{n}.jsonl", mode="replay"), NoModel(), n)
+            for n, m, pr in (("gemma_gate", "gemma", rx.GATE_PROMPT), ("gemma_aware", "gemma", rx.AWARE_PROMPT),
+                             ("qwen_aware", "qwen", rx.AWARE_PROMPT))}
+    verifiers = ("gemma_gate", "gemma_aware", "qwen_aware", "aware_union")
+    classes = ("a_patient_span", "b_other_annotated_span", "c_markers_only", "d_other_strings", "e_empty")
+    out = {"protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 5, 5.10; post hoc)",
+           "mode": "cache-only replay; no model calls; counts only", "tau": TAU_LIST,
+           "analysis": "primary (patient PHI); other annotated = clinician, facility, year",
+           "caution": "a listed identifier is the model's own report, not proof of cause",
+           "notes_used": len(used), "by_deidentifier": {}}
+    try:
+        for deid in ("presidio_deid", "philter_deid"):
+            acc = {v: {st: Counter() for st in ("leak", "redacted", "no_phi")} for v in verifiers}
+            for n in used:
+                o = pres.deidentify(n.text) if deid == "presidio_deid" else f_out[n.key]
+                llm_in = o if deid == "presidio_deid" else normalise_masks(n.text, o)
+                spans = [s for s in gold[norm_key(n.key)] if len(s.value) > 1]
+                surv = [s for s in spans if rx.survives(s.value, o)]
+                pat = [s.value for s in surv if s.cls == "patient"]
+                oth = [s.value for s in surv if s.cls != "patient"]
+                status = "leak" if pat else ("redacted" if any(s.cls == "patient" for s in spans) else "no_phi")
+                sc = {v: dets[v].score(llm_in).score for v in ("gemma_gate", "gemma_aware", "qwen_aware")}
+                li = {v: listed_identifiers(dets[v], llm_in) or [] for v in ("gemma_gate", "gemma_aware", "qwen_aware")}
+                sc["aware_union"] = max(sc["gemma_aware"], sc["qwen_aware"])
+                li["aware_union"] = [i for v in ("gemma_aware", "qwen_aware") if sc[v] >= TAU_LIST for i in li[v]]
+                for v in verifiers:
+                    c = acc[v][status]
+                    c["notes"] += 1
+                    if sc[v] >= TAU_LIST:
+                        c["blocked"] += 1
+                        c[classify_blocked(li[v], pat, oth)] += 1
+            res = {}
+            for v in verifiers:
+                r = {}
+                for st in ("leak", "redacted", "no_phi"):
+                    c = acc[v][st]
+                    keep = classes if st == "leak" else classes[1:]
+                    r[st] = {"notes": c["notes"], "blocked": c["blocked"],
+                             "blocked_by_class": {k: c[k] for k in keep}}
+                r["leak"]["a_over_all_leak_notes"] = rx.rate(acc[v]["leak"]["a_patient_span"], acc[v]["leak"]["notes"])
+                blocked = sum(acc[v][st]["blocked"] for st in ("leak", "redacted", "no_phi"))
+                r["blocked_with_empty_list"] = rx.rate(sum(acc[v][st]["e_empty"] for st in ("leak", "redacted", "no_phi")),
+                                                       blocked)
+                res[v] = r
+            out["by_deidentifier"][deid] = res
+            for v in verifiers:
+                lk = res[v]["leak"]
+                print(f"  {deid} {v}: leak blocked {lk['blocked']}/{lk['notes']}, patient span listed "
+                      f"{lk['blocked_by_class']['a_patient_span']}; empty lists {res[v]['blocked_with_empty_list']['k']}"
+                      f"/{res[v]['blocked_with_empty_list']['n']}", flush=True)
+    except CacheMiss:
+        print("STOP: a record is missing from the caches; no model was called; nothing written")
+        sys.exit(1)
+    # the replay must reproduce the committed matrix counts (primary, tau 0.2) before anything is written
+    m = json.loads((RESULTS / "physionet_matrix_aggregate.json").read_text())["metrics"]
+    bad = []
+    for deid, res in out["by_deidentifier"].items():
+        for v, r in res.items():
+            c = m[deid]["primary"]["verifiers"][v]["0.2"]
+            mine = {"leak_blocked": r["leak"]["blocked"],
+                    "redacted_released": r["redacted"]["notes"] - r["redacted"]["blocked"],
+                    "no_phi_released": r["no_phi"]["notes"] - r["no_phi"]["blocked"]}
+            for k, val in mine.items():
+                if c[k]["k"] != val:
+                    bad.append(f"{deid} {v} {k}: {val} against committed {c[k]['k']}")
+    if bad:
+        print("STOP: the replay does not reproduce physionet_matrix_aggregate.json; nothing written:\n  "
+              + "\n  ".join(bad), flush=True)
+        sys.exit(1)
+    out["reproduces_committed_matrix"] = True
+    rx.write("posthoc_idlists_physionet.json", out)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -580,8 +799,16 @@ def main() -> None:
     e3 = sub.add_parser("parse-counts")
     e3.add_argument("--data", required=True, help="the ASQ-PHI file used for E2 and E8")
     e3.add_argument("--work", required=True, help="the ASQ working folder (outside the repo) with its caches")
+    l8 = sub.add_parser("id-lists-e8")
+    l8.add_argument("--data", required=True, help="the ASQ-PHI file used for E8")
+    l8.add_argument("--work", required=True, help="the ASQ working folder (outside the repo) with its caches")
+    lp = sub.add_parser("id-lists-physionet")
+    lp.add_argument("--data", required=True, help="the PhysioNet Deidentified Medical Text folder")
+    lp.add_argument("--work", required=True, help="the PhysioNet working folder (outside the repo) with its caches")
+    lp.add_argument("--gold", default=str(Path("~/physionet/deid-1.1").expanduser()))
     args = ap.parse_args()
-    {"chains": cmd_chains, "e8": cmd_e8, "e8-split": cmd_e8_split, "parse-counts": cmd_parse_counts}[args.cmd](args)
+    {"chains": cmd_chains, "e8": cmd_e8, "e8-split": cmd_e8_split, "parse-counts": cmd_parse_counts,
+     "id-lists-e8": cmd_id_lists_e8, "id-lists-physionet": cmd_id_lists_physionet}[args.cmd](args)
 
 
 if __name__ == "__main__":
