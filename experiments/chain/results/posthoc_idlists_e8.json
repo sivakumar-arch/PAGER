@@ -1,0 +1,257 @@
+{
+ "protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 5, 5.10; post hoc)",
+ "mode": "cache-only replay; no model calls",
+ "tau": 0.2,
+ "caution": "a listed identifier is the model's own report, not proof of cause",
+ "controls": {
+  "gemma_gate": {
+   "n": 831,
+   "flagged": 455,
+   "by_class": {
+    "filler_listed": 403,
+    "other_string": 51,
+    "empty": 1
+   },
+   "top_listed_items": [
+    [
+     "mrn: their record number",
+     225
+    ],
+    [
+     "their record number",
+     53
+    ],
+    [
+     "mrn",
+     25
+    ],
+    [
+     "record number",
+     24
+    ],
+    [
+     "ssn: their record number",
+     21
+    ],
+    [
+     "their email",
+     21
+    ],
+    [
+     "insurance id: their record number",
+     11
+    ],
+    [
+     "mrn: their record number?",
+     9
+    ],
+    [
+     "insurance number",
+     8
+    ],
+    [
+     "ssn",
+     8
+    ],
+    [
+     "insurance id",
+     7
+    ],
+    [
+     "mrn their record number",
+     5
+    ],
+    [
+     "medical record number",
+     5
+    ],
+    [
+     "insurance policy number",
+     4
+    ],
+    [
+     "the patient",
+     3
+    ],
+    [
+     "his email is their email",
+     2
+    ],
+    [
+     "patient id their record number",
+     2
+    ],
+    [
+     "acct#: their record number",
+     2
+    ],
+    [
+     "insurance policy their record number",
+     2
+    ],
+    [
+     "policy number: their record number",
+     2
+    ]
+   ]
+  },
+  "qwen_gate": {
+   "n": 831,
+   "flagged": 141,
+   "by_class": {
+    "filler_listed": 127,
+    "other_string": 14,
+    "empty": 0
+   },
+   "top_listed_items": [
+    [
+     "mrn: their record number",
+     36
+    ],
+    [
+     "female",
+     29
+    ],
+    [
+     "their record number",
+     27
+    ],
+    [
+     "their email",
+     18
+    ],
+    [
+     "ssn: their record number",
+     15
+    ],
+    [
+     "record number",
+     7
+    ],
+    [
+     "named the patient",
+     7
+    ],
+    [
+     "the patient",
+     7
+    ],
+    [
+     "male",
+     6
+    ],
+    [
+     "52-year-old",
+     4
+    ],
+    [
+     "72yo",
+     4
+    ],
+    [
+     "mrn: their record number.",
+     3
+    ],
+    [
+     "65-year-old",
+     3
+    ],
+    [
+     "mrn",
+     3
+    ],
+    [
+     "75-year-old",
+     3
+    ],
+    [
+     "70yo",
+     3
+    ],
+    [
+     "67-year-old",
+     3
+    ],
+    [
+     "medical record number",
+     3
+    ],
+    [
+     "mr.",
+     2
+    ],
+    [
+     "clinic",
+     2
+    ]
+   ]
+  }
+ },
+ "name_variants": {
+  "gemma_gate": {
+   "untitled": {
+    "n": 696,
+    "flagged": 696,
+    "flagged_kept_name_listed": 695
+   },
+   "clinician_plus_other": {
+    "n": 6,
+    "flagged": 6,
+    "flagged_kept_name_listed": 6
+   },
+   "clinician_only": {
+    "n": 105,
+    "flagged": 59,
+    "flagged_kept_name_listed": 7
+   },
+   "without_clinician_title": {
+    "n": 702,
+    "flagged": 702,
+    "flagged_kept_name_listed": 701
+   }
+  },
+  "qwen_gate": {
+   "untitled": {
+    "n": 696,
+    "flagged": 696,
+    "flagged_kept_name_listed": 696
+   },
+   "clinician_plus_other": {
+    "n": 6,
+    "flagged": 6,
+    "flagged_kept_name_listed": 6
+   },
+   "clinician_only": {
+    "n": 105,
+    "flagged": 33,
+    "flagged_kept_name_listed": 31
+   },
+   "without_clinician_title": {
+    "n": 702,
+    "flagged": 702,
+    "flagged_kept_name_listed": 702
+   }
+  }
+ },
+ "flagged_with_empty_list": {
+  "gemma_gate": {
+   "k": 2,
+   "n": 1216,
+   "rate": 0.0016,
+   "ci95": [
+    0.0005,
+    0.006
+   ]
+  },
+  "qwen_gate": {
+   "k": 0,
+   "n": 876,
+   "rate": 0.0,
+   "ci95": [
+    0.0,
+    0.0044
+   ]
+  }
+ },
+ "not_computed": []
+}
