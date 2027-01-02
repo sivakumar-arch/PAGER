@@ -541,8 +541,8 @@ def cmd_parse_counts(args) -> None:
     e8_head = [txt for _, kt, txt, _ in variants if kt != "GEOGRAPHIC_LOCATION"]
     out = {"protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 5, 5.9; added after results)",
            "mode": "cache-only replay; no model calls",
-           "definition": "unparseable_scored_phi: no parsable answer after one retry (scored 1.0); "
-                         "needed_retry: first attempt did not parse",
+           "unparseable_scored_phi": "no parsable answer after one retry; scored 1.0 (PHI)",
+           "needed_retry": "the first attempt did not parse",
            "rule_and_presidio": "not LLMs; they cannot produce an unparseable answer",
            "e8": {}, "e2": {}, "not_computed": []}
     for dn in ("gemma_gate", "qwen_gate"):
