@@ -1,0 +1,60 @@
+{
+ "protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 5, 5.9; added after results)",
+ "mode": "cache-only replay; no model calls",
+ "unparseable_scored_phi": "no parsable answer after one retry; scored 1.0 (PHI)",
+ "needed_retry": "the first attempt did not parse",
+ "rule_and_presidio": "not LLMs; they cannot produce an unparseable answer",
+ "e8": {
+  "gemma_gate": {
+   "all_variants": {
+    "texts": 2947,
+    "unparseable_scored_phi": 0,
+    "needed_retry": 0
+   },
+   "headline_variants": {
+    "texts": 2133,
+    "unparseable_scored_phi": 0,
+    "needed_retry": 0
+   },
+   "zero_identifier_controls": {
+    "texts": 831,
+    "unparseable_scored_phi": 0,
+    "needed_retry": 0
+   }
+  },
+  "qwen_gate": {
+   "all_variants": {
+    "texts": 2947,
+    "unparseable_scored_phi": 0,
+    "needed_retry": 0
+   },
+   "headline_variants": {
+    "texts": 2133,
+    "unparseable_scored_phi": 0,
+    "needed_retry": 0
+   },
+   "zero_identifier_controls": {
+    "texts": 831,
+    "unparseable_scored_phi": 0,
+    "needed_retry": 0
+   }
+  }
+ },
+ "e2": {
+  "gemma_gate": {
+   "texts_scored": {
+    "texts": 3988,
+    "unparseable_scored_phi": 0,
+    "needed_retry": 0
+   }
+  },
+  "qwen_gate": {
+   "texts_scored": {
+    "texts": 3988,
+    "unparseable_scored_phi": 0,
+    "needed_retry": 0
+   }
+  }
+ },
+ "not_computed": []
+}
