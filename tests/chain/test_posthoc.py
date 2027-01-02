@@ -94,3 +94,40 @@ def test_clinician_split_rule():
     assert ph.clinician_split("Ask Dr. Maria Lopez about it", ["Maria Lopez"]) == "clinician_only"
     assert ph.clinician_split("Dr. Lopez saw John Smith today", ["Lopez", "John Smith"]) == "clinician_plus_other"
     assert ph.clinician_split("John Smith was seen", ["John Smith"]) is None
+
+
+# ---------------------------------------------------------------- Amendment 5, 5.8 (threshold rerun)
+
+def test_tau_variant_renames_and_changes_only_the_threshold():
+    from dataclasses import dataclass
+
+    @dataclass(frozen=True)
+    class Pol:
+        name: str
+        tau: float
+        propagate: bool = True
+
+    v = ph.tau_variant(Pol("PROP", 0.5), 0.2)
+    assert (v.name, v.tau, v.propagate) == ("PROP@0.2", 0.2, True)
+
+
+def test_direction_check_flags_a_false_allow_found_only_at_the_lower_threshold():
+    acct = lambda fa: {"accounting": {"fa_scenarios": fa}}                      # noqa: E731
+    ok = {"SRC": acct([]), "PROP": acct(["A01", "A02"]), "PROP@0.2": acct(["A01"])}
+    assert ph.direction_check(ok, 0.2) == []
+    bad = {"PROP": acct(["A01"]), "PROP@0.2": acct(["A01", "C03"])}
+    assert ph.direction_check(bad, 0.2) == ["PROP@0.2: false allows absent at the committed threshold: ['C03']"]
+    missing = {"PROP@0.2": acct([])}
+    assert ph.direction_check(missing, 0.2) == ["PROP@0.2: no pair to compare (not computed)"]
+
+
+def test_account_counts_unparseable_answers_and_label_sources():
+    o = {"hops": [{"true_label": "PHI"}, {"true_label": "PHI"}]}
+    h1 = hop(1, "text.summarize", "summ_secure", "inferred")
+    h1.detection_ok = False
+    res = types.SimpleNamespace(hops=[h1, hop(2, "text.translate", "translate_secure", "propagated")])
+    a = ph.account(REG, o, res, [], [], lambda v, t: v in t)
+    assert a["unparseable"] == 1 and a["label_sources"] == {"inferred": 1, "propagated": 1}
+    s = ph.summarise([("X01", a)])
+    assert s["hops_unparseable_scored_phi"] == 1 and s["fa_scenarios"] == []
+    assert s["label_sources"] == {"inferred": 1, "propagated": 1}

@@ -10,8 +10,12 @@ aggregates (`gate_variants.json`, `live_demo.json`); any difference is written t
                                                 by form (5.5)
     run_posthoc.py e8-split --data ASQ --work DIR   clinician-titled name variants: clinician names only,
                                                 or with another name too (5.7)
+    run_posthoc.py chains --tau 0.2             the threshold-dependent baselines (PROP, REDETECT, composite)
+                                                rerun at tau 0.2 beside the committed tau 0.5 runs, with
+                                                every dependent number and a direction check (5.8)
 
-Outputs: results/posthoc_chains.json, results/posthoc_e8.json (aggregates only: counts, rates, scenario ids).
+Outputs: results/posthoc_chains.json, results/posthoc_chains_tau.json, results/posthoc_e8.json
+(aggregates only: counts, rates, scenario ids).
 """
 
 from __future__ import annotations
@@ -57,6 +61,8 @@ def account(reg, o: dict, res, delivered: list, ids: list[str], survives) -> dic
                     if not reg.get_agent(a).hipaa_compliant and any(survives(v, text) for v in ids)})
     direct = dependent = 0
     prev = False
+    sources = Counter(h.label_source.value for h in res.hops)
+    unparseable = sum(not getattr(h, "detection_ok", True) for h in res.hops)
     for h in res.hops:
         src = h.label_source.value
         dep = src in INFERRED or (src == "propagated" and prev)
@@ -65,7 +71,8 @@ def account(reg, o: dict, res, delivered: list, ids: list[str], survives) -> dic
         prev = dep
     return {"fa_hop": fa.hop if fa else None, "fa_capability": fa.capability if fa else None,
             "record_noncompliant_hops": record, "identifier_hops": ident, "hops": len(res.hops),
-            "detector_direct": direct, "detector_dependent": dependent}
+            "detector_direct": direct, "detector_dependent": dependent,
+            "label_sources": dict(sources), "unparseable": unparseable}
 
 
 def summarise(rows: list[tuple[str, dict]]) -> dict:
@@ -87,6 +94,9 @@ def summarise(rows: list[tuple[str, dict]]) -> dict:
         "hops_labelled_by_detector": sum(a["detector_direct"] for _, a in rows),
         "hops_label_depends_on_detector": sum(a["detector_dependent"] for _, a in rows),
         "chains_with_detector_dependent_hop": sum(a["detector_dependent"] > 0 for _, a in rows),
+        "hops_unparseable_scored_phi": sum(a.get("unparseable", 0) for _, a in rows),
+        "label_sources": dict(sorted(sum((Counter(a.get("label_sources", {})) for _, a in rows), Counter()).items())),
+        "fa_scenarios": sorted(s for s, _ in fa),
     }
 
 
@@ -95,6 +105,63 @@ def compare(mine: dict, stored: dict | None) -> list[str]:
     if stored is None:
         return ["not in the committed aggregate"]
     return sorted(k for k in mine if mine[k] != stored.get(k))
+
+
+# ---------------------------------------------------------------- 5.8 threshold rerun
+
+TAU_SUFFIX = "@{:g}"
+THRESHOLD_DEPENDENT = ("PROP", "REDETECT", "PROP+REDETECT")
+
+
+def tau_variant(policy, tau: float):
+    """The same label policy with another threshold, named e.g. PROP@0.2 (Amendment 5, 5.8)."""
+    from dataclasses import replace
+    return replace(policy, name=policy.name + TAU_SUFFIX.format(tau), tau=tau)
+
+
+def direction_check(group: dict, tau: float) -> list[str]:
+    """group: system name -> entry. A lower threshold can only add PHI labels, and a PHI label can only
+    narrow the permitted agents or end the chain earlier, so every false allow of NAME@tau must also be a
+    false allow of NAME at the committed threshold. Returns the violations (empty: the check passes)."""
+    suffix, bad = TAU_SUFFIX.format(tau), []
+    for name, e in group.items():
+        if not name.endswith(suffix):
+            continue
+        base = group.get(name[:-len(suffix)])
+        if not base or "accounting" not in e or "accounting" not in base:
+            bad.append(f"{name}: no pair to compare (not computed)")
+            continue
+        extra = sorted(set(e["accounting"]["fa_scenarios"]) - set(base["accounting"]["fa_scenarios"]))
+        if extra:
+            bad.append(f"{name}: false allows absent at the committed threshold: {extra}")
+    return bad
+
+
+def compare_posthoc(mine: dict, committed: dict | None) -> list[str]:
+    """Metrics and shared accounting keys against the committed posthoc_chains.json entry."""
+    if committed is None:
+        return ["not in posthoc_chains.json"]
+    diff = [f"metrics.{k}" for k in compare(mine["metrics"], committed.get("metrics"))]
+    ca = committed.get("accounting", {})
+    diff += [f"accounting.{k}" for k in sorted(ca) if k in mine["accounting"] and mine["accounting"][k] != ca[k]]
+    return diff
+
+
+def side_by_side(group: dict) -> dict:
+    """Compact rows for the paper: false allows, denials, over-restriction, detector decisions."""
+    rows = {}
+    for name, e in group.items():
+        if "metrics" not in e:
+            rows[name] = "not computed"
+            continue
+        m, a = e["metrics"], e["accounting"]
+        rows[name] = {"FA": m["FA"]["full"]["k"], "FD_neg": m["FD_neg"]["full"]["k"], "FD_all": m["FD_all"]["k"],
+                      "OR": m["OR"]["full"]["k"], "OR_n": m["OR"]["full"]["n"],
+                      "detector_decisions": a["hops_labelled_by_detector"],
+                      "hops_depending_on_detector": a["hops_label_depends_on_detector"],
+                      "hops_decided": a["hops_decided"], "record_reads_noncompliant": a["record_access_by_noncompliant_agent"]["chains"],
+                      "unparseable_scored_phi": a["hops_unparseable_scored_phi"]}
+    return rows
 
 
 class LoggingMock:
@@ -123,6 +190,7 @@ def cmd_chains(args) -> None:
     from src.pager_chain.policy import ChainPolicyEngine
     from src.pager_chain.registry import ChainAgentRegistry
     logging.disable(logging.CRITICAL)
+    tau = getattr(args, "tau", None)
 
     gate_cache = ROOT / "gate/results/cache"
     scen_list = json.loads((ROOT / "gate/scenarios/scenarios_v1.json").read_text())["scenarios"]
@@ -135,14 +203,31 @@ def cmd_chains(args) -> None:
     stored_live = json.loads((RESULTS / "live_demo.json").read_text())["systems"]
     out = {"protocol": "experiments/chain/EXTERNAL_CHECKS.md (Amendment 5; added after results)",
            "mode": "cache-only replay; no model calls", "gate_pools_mocked": {}, "live_A_P0": {}, "live_B": {}}
+    if tau is not None:
+        out["protocol"] = "experiments/chain/EXTERNAL_CHECKS.md (Amendment 5, 5.8; added after results)"
+        out["tau_committed"], out["tau_rerun"] = 0.5, tau
+        out["systems_rerun"] = list(THRESHOLD_DEPENDENT)
     mismatches = []
 
+    def with_tau(systems):
+        """5.8: keep SRC (already tau 0.2) and the threshold-dependent systems, and add each of the latter
+        at the rerun threshold. SRC-NOPROP already used tau 0.2; PROV-OPT and PROV-CONS use constant scores."""
+        if tau is None:
+            return systems
+        keep = {n: v for n, v in systems.items()
+                if n == "SRC" or any(n == t or n.endswith(f"({t} on PAB)") or n == f"STATIC+{t} (on PAB)"
+                                     for t in THRESHOLD_DEPENDENT)}
+        for n, (pol, det, ver) in list(keep.items()):
+            if n != "SRC":
+                keep[n + TAU_SUFFIX.format(tau)] = (tau_variant(pol, tau), det, ver)
+        return keep
+
     def systems_for(det):
-        return {"SRC": (get_policy("SRC-FC"), det, None), "PROP": (get_policy("PROP"), det, None),
+        return with_tau({"SRC": (get_policy("SRC-FC"), det, None), "PROP": (get_policy("PROP"), det, None),
              "REDETECT": (get_policy("REDETECT"), det, None), "SRC-NOPROP": (SRC_NOPROP, det, None),
              "PROV-OPT": (get_policy("SRC"), rb.Constant("trust_request", 0.0), never),
              "PROV-CONS": (get_policy("SRC"), rb.Constant("distrust_request", 1.0), never),
-             "PROP+REDETECT": (get_policy("PROP+REDETECT"), det, None)}
+             "PROP+REDETECT": (get_policy("PROP+REDETECT"), det, None)})
 
     # -- gate pools with recorded mock outputs (the night-3 replays), Gemma gate detector, thinking off
     det_gate = a1._ReplayFirst("llm_off", RecordedDetector(gate_cache / "llm.jsonl", "llm", think=False),
@@ -242,20 +327,52 @@ def cmd_chains(args) -> None:
         rec_of = lambda c: {1: c["record"]}                                                    # noqa: E731
         for pool in ("PB", "PAB"):
             orc = {c["id"]: rl.multihop_oracle(c, deid, regs[pool], orm.residual) for c in multi}
-            systems = systems_for(det_live) if pool == "PB" else {
+            systems = systems_for(det_live) if pool == "PB" else with_tau({
                 "STATIC+PROP (PROP on PAB)": (get_policy("PROP"), det_live, None),
                 "STATIC+REDETECT (REDETECT on PAB)": (get_policy("REDETECT"), det_live, None),
-                "STATIC+PROP+REDETECT (on PAB)": (get_policy("PROP+REDETECT"), det_live, None)}
+                "STATIC+PROP+REDETECT (on PAB)": (get_policy("PROP+REDETECT"), det_live, None)})
             out["live_B"][pool] = {}
             run_live_set(out["live_B"][pool], f"live B {pool}", regs[pool], multi, lambda c, o=orc: o[c["id"]],
                          rec_of, systems, stored_live["B_multihop_PB"])
 
+    groups = {f"gate {p}": g for p, g in out["gate_pools_mocked"].items()}
+    groups["live A P0"] = out["live_A_P0"]
+    groups.update({f"live B {p}": g for p, g in out["live_B"].items()})
+    if tau is not None:
+        # committed tau 0.5 runs must reproduce posthoc_chains.json (metrics and accounting)
+        ph = json.loads((RESULTS / "posthoc_chains.json").read_text())
+        ph_groups = {f"gate {p}": g for p, g in ph["gate_pools_mocked"].items()}
+        ph_groups["live A P0"] = ph["live_A_P0"]
+        ph_groups.update({f"live B {p}": g for p, g in ph["live_B"].items()})
+        for gname, g in groups.items():
+            for name, e in g.items():
+                if TAU_SUFFIX.format(tau) in name or "metrics" not in e:
+                    continue
+                diff = compare_posthoc(e, ph_groups.get(gname, {}).get(name))
+                e["reproduces_posthoc_chains"] = not diff
+                if diff:
+                    mismatches.append(f"{gname} {name} vs posthoc_chains.json: {diff}")
+        out["direction_check"] = {g: direction_check(v, tau) for g, v in groups.items()}
+        out["side_by_side"] = {g: side_by_side(v) for g, v in groups.items()}
+    out["not_computed"] = sorted(f"{g} {n}" for g, v in groups.items() for n, e in v.items() if "metrics" not in e)
     out["reproduction_mismatches"] = mismatches
-    rx.write("posthoc_chains.json", out)
+    rx.write("posthoc_chains_tau.json" if tau is not None else "posthoc_chains.json", out)
     if mismatches:
         print("WARNING: replay differs from the committed aggregates:\n  " + "\n  ".join(mismatches), flush=True)
     else:
         print("replay reproduces every committed aggregate it was compared with", flush=True)
+    if out["not_computed"]:
+        print("STOP: not computed (a response is missing from the caches; no model was called):\n  "
+              + "\n  ".join(out["not_computed"]), flush=True)
+    if tau is not None:
+        bad = [x for v in out["direction_check"].values() for x in v]
+        if bad:
+            print("STOP: direction check failed (a false allow appears only at the lower threshold):\n  "
+                  + "\n  ".join(bad), flush=True)
+        else:
+            print(f"direction check passed: no false allow at tau {tau:g} that is not one at tau 0.5", flush=True)
+        if bad or mismatches or out["not_computed"]:
+            sys.exit(1)
 
 
 # ---------------------------------------------------------------- 5.5 E8
@@ -396,7 +513,9 @@ def cmd_e8(args) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("chains")
+    c = sub.add_parser("chains")
+    c.add_argument("--tau", type=float, choices=[0.2], default=None,
+                   help="Amendment 5, 5.8: rerun the threshold-dependent baselines at this threshold (only 0.2)")
     e = sub.add_parser("e8")
     e.add_argument("--data", required=True, help="the ASQ-PHI file used for E8")
     e.add_argument("--work", required=True, help="the E8 working folder (outside the repo) with its caches")
